@@ -8,7 +8,7 @@ void MenuScene::Load() {
 
 }
 
-void MenuScene::Update() {
+void MenuScene::Update(float deltaTime) {
     if (IsKeyPressed(KEY_SPACE)) {
         LoadScene(new GameScene());
     }
