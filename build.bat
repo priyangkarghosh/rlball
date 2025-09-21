@@ -42,10 +42,10 @@ echo.
 
 REM --- Compile all files ---
 echo Compiling...
-echo Command: g++ !SRC_FILES! -std=c++17 -g -Iinclude -Iinclude/raylib -Llib -o build\game.exe -lraylib -lopengl32 -lgdi32 -lwinmm
+echo Command: g++ !SRC_FILES! -std=c++17 -g -Iinclude -Iinclude/raylib -Iinclude/box2d -Llib -o build\game.exe -lraylib -lbox2d -lopengl32 -lgdi32 -lwinmm
 echo.
 
-g++ !SRC_FILES! -std=c++17 -g -Iinclude -Iinclude/raylib -Llib -o build\game.exe -lraylib -lopengl32 -lgdi32 -lwinmm
+g++ !SRC_FILES! -std=c++17 -g -Iinclude -Iinclude/raylib -Iinclude/box2d -Llib -o build\game.exe -lraylib -lbox2d -lopengl32 -lgdi32 -lwinmm
 
 if errorlevel 1 (
     echo.
@@ -66,6 +66,13 @@ if exist lib\libraylib.dll (
     echo   Copied: libraylib.dll
 ) else (
     echo WARNING: lib\libraylib.dll not found!
+)
+
+if exist lib\libbox2d.dll (
+    copy /Y lib\libbox2d.dll build\ >nul
+    echo   Copied: libbox2d.dll
+) else (
+    echo WARNING: lib\libbox2d.dll not found!
 )
 
 REM --- Calculate build time ---
