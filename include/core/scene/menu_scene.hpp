@@ -11,6 +11,5 @@ public:
 
     void Load() override;   
     void Update(float deltaTime) override; 
-    void FixedUpdate(float fixedDeltaTime) override; 
     void Draw() override;   
 };

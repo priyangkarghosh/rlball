@@ -9,9 +9,9 @@ public:
     virtual void Load() {}
     virtual void Unload() {}
 
-    virtual void Update(float deltaTime) = 0;
-    virtual void FixedUpdate(float fixedDeltaTime) = 0;
-    virtual void Draw() = 0;
+    virtual void Update(float deltaTime) {}
+    virtual void FixedUpdate(float fixedDeltaTime) {}
+    virtual void Draw() {}
 
     // scene management
     static void LoadScene(Scene* newScene);
