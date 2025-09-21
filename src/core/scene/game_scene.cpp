@@ -1,5 +1,5 @@
-#include "core/scene/GameScene.hpp"
-#include "core/scene/MenuScene.hpp"
+#include "core/scene/game_scene.hpp"
+#include "core/scene/menu_scene.hpp"
 
 GameScene::GameScene() {}
 GameScene::~GameScene() {}

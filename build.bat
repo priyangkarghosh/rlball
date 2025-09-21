@@ -1,0 +1,106 @@
+@echo off
+setlocal enabledelayedexpansion
+title ELEC377 Project Build
+
+echo ====================================
+echo Building...
+echo ====================================
+echo.
+
+REM --- Get start time ---
+set START_TIME=%TIME%
+
+REM --- Create build directory ---
+if not exist build (
+    echo Creating build directory...
+    mkdir build
+    if errorlevel 1 (
+        echo ERROR: Failed to create build directory!
+        pause
+        exit /b 1
+    )
+)
+
+REM --- Find all source files ---
+echo Scanning for source files...
+set SRC_FILES=
+set FILE_COUNT=0
+for /R src %%f in (*.cpp) do (
+    set SRC_FILES=!SRC_FILES! "%%f"
+    set /a FILE_COUNT+=1
+    echo   Found: %%~nxf
+)
+
+if !FILE_COUNT! == 0 (
+    echo ERROR: No .cpp files found in src directory!
+    pause
+    exit /b 1
+)
+
+echo Found !FILE_COUNT! source files.
+echo.
+
+REM --- Compile all files ---
+echo Compiling...
+echo Command: g++ !SRC_FILES! -std=c++17 -g -Iinclude -Iinclude/raylib -Llib -o build\game.exe -lraylib -lopengl32 -lgdi32 -lwinmm
+echo.
+
+g++ !SRC_FILES! -std=c++17 -g -Iinclude -Iinclude/raylib -Llib -o build\game.exe -lraylib -lopengl32 -lgdi32 -lwinmm
+
+if errorlevel 1 (
+    echo.
+    echo ====================================
+    echo COMPILATION FAILED!
+    echo ====================================
+    pause
+    exit /b 1
+)
+
+echo Compilation successful!
+echo.
+
+REM --- Copy required DLLs ---
+echo Copying required libraries...
+if exist lib\libraylib.dll (
+    copy /Y lib\libraylib.dll build\ >nul
+    echo   Copied: libraylib.dll
+) else (
+    echo WARNING: lib\libraylib.dll not found!
+)
+
+REM --- Calculate build time ---
+set END_TIME=%TIME%
+echo.
+echo Build completed at %END_TIME%
+echo.
+
+REM --- Check if we should run the game ---
+if "%1"=="--no-run" (
+    echo Build complete. Executable: build\game.exe
+    pause
+    exit /b 0
+)
+
+if "%1"=="--run-only" (
+    if exist build\game.exe (
+        echo Running existing game...
+        build\game.exe
+    ) else (
+        echo ERROR: game.exe not found! Build first.
+    )
+    pause
+    exit /b 0
+)
+
+REM --- Run the game ---
+echo ====================================
+echo RUNNING GAME
+echo ====================================
+echo.
+build\game.exe
+
+echo.
+echo ====================================
+echo GAME CLOSED
+echo ====================================
+pause

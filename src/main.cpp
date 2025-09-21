@@ -1,6 +1,6 @@
 #include "raylib/raylib.h"
-#include "core/scene/Scene.hpp"
-#include "core/scene/MenuScene.hpp"
+#include "core/scene/scene.hpp"
+#include "core/scene/menu_scene.hpp"
 
 const int screenWidth = 1280;
 const int screenHeight = 720;
@@ -25,4 +25,3 @@ int main() {
     CloseWindow(); 
     return 0;
 }
-

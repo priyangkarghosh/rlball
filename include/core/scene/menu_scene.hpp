@@ -1,5 +1,5 @@
 #pragma once
-#include "core/scene/Scene.hpp"
+#include "core/scene/scene.hpp"
 #include "raylib/raylib.h"
 
 class MenuScene : public Scene {

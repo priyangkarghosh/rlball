@@ -1,4 +1,4 @@
-#include "core/scene/Scene.hpp"
+#include "core/scene/scene.hpp"
 
 Scene* Scene::currentScene = nullptr;
 
