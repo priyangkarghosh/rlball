@@ -7,7 +7,7 @@ Car::Car(
     const b2WorldId worldId, 
     const CarProperties* props, 
     b2Vec2 position, 
-    float angle=0.0f
+    float angle
 ) : worldId(worldId), props(props) {
     // create the body
     b2BodyDef bodyDef = b2DefaultBodyDef();
@@ -98,22 +98,69 @@ void Car::UpdateDriving(float deltaTime) {
     
     // apply driving force
     float scalar = driveForce * driveInput;
-    b2Vec2 force = {
-        forwardNormal.x * scalar,
-        forwardNormal.y * scalar
-    };
-    
+    b2Vec2 force = { forwardNormal.x * scalar, forwardNormal.y * scalar };
     b2Body_ApplyForceToCenter(bodyId, force, true);
 }
 
 void Car::UpdateSteering() {
+    // if there's no input the car should be going straight
+    if (std::abs(steerInput) < 0.01f) {
+        b2Body_SetAngularVelocity(bodyId, 0);
+        return;
+    }
 
+    // check if the car is going fast enough to start turning
+    b2Vec2 forwardVelocity = GetForwardVelocity();
+    float speed = b2Length(forwardVelocity);
+    if (speed < props->minSpeedToTurn) return;
+    
+    // get how fast the car should be steering
+    b2Vec2 currentForwardNormal = b2Body_GetWorldVector(bodyId, (b2Vec2){0, -1});
+    float forwardSpeed = b2Dot(currentForwardNormal, b2Body_GetLinearVelocity(bodyId));
+    float steerAmount = steerInput;
+    
+    // if the car is going faster, decrease how much the car can steer
+    if (speed > props->maxForwardSpeed * 0.8f) steerAmount *= props->highSpeedSteerReduction;
+
+    // if car is reversing
+    if (forwardSpeed < 0) steerAmount = -steerAmount;
+    
+    // if car is drifting
+    if (driftActive) steerAmount *= props->powerslideSteerMultiplier;
+    
+    // set angular velocity
+    float desiredAngularVelocity = steerAmount * props->steerSpeed;
+    b2Body_SetAngularVelocity(bodyId, desiredAngularVelocity);
 }
 
 void Car::ApplyBoost(float deltaTime) {
-
+    if (currentBoost <= 0) {
+        isBoosting = false;
+        return;
+    }
+    
+    isBoosting = true;
+    currentBoost -= props->boostConsumptionRate * deltaTime;
+    currentBoost = std::max(0.0f, currentBoost);
+    
+    if (driveInput > 0) {
+        b2Vec2 currentForwardNormal = b2Body_GetWorldVector(bodyId, (b2Vec2){0, -1});
+        b2Vec2 boostForceVec = {
+            currentForwardNormal.x * props->boostForce,
+            currentForwardNormal.y * props->boostForce
+        };
+        b2Body_ApplyForceToCenter(bodyId, boostForceVec, true);
+    }
 }
 
 void Car::LimitSpeed() {
+    b2Vec2 velocity = b2Body_GetLinearVelocity(bodyId);
+    float speed = b2Length(velocity);
     
+    float currentMaxSpeed = isBoosting ? props->boostMaxSpeed : props->maxForwardSpeed;
+    if (speed > currentMaxSpeed) {
+        velocity.x *= currentMaxSpeed / speed;
+        velocity.y *= currentMaxSpeed / speed;
+        b2Body_SetLinearVelocity(bodyId, velocity);
+    }
 }
