@@ -29,9 +29,9 @@ struct CarProperties {
     // acceleration + deceleration
     float maxForwardSpeed = 4.0f;
     float maxBackwardSpeed = -3.0f;
-    float boostingSpeedAdjustment = 6.0f;
+    float boostingSpeedAdjustment = 7.0f;
 
-    float maxDriveForce = 4.0f;
+    float maxDriveForce = 8.0f;
     float maintenanceThrustMultiplier = 0.3f;
    
     // boost properties
@@ -40,7 +40,9 @@ struct CarProperties {
     float boostConsumptionRate = 20.0f;
    
     // steering
-    float maxSteerAngle = 1.13446f;
+    float maxSteerAngle = 70.0f;
+    float maxDriftSteerAngle = 130.0f;
+
     float steerTorque = 1000.0f;
     float steerSpeed = 8.0f;
     float highSpeedSteerReduction = 0.7f;

@@ -33,7 +33,10 @@ void Tire::Update(float driveInput, bool isDrifting, bool isBoosting, CarPropert
 
 void Tire::UpdateTargetSpeed(float driveInput, bool isBoosting, CarProperties* props) {
     // if no input, the car should be coming to a stop
-    if (fabs(driveInput) < EPSILON) targetSpeed = 0.0;
+    if (fabs(driveInput) < EPSILON) 
+        targetSpeed = isBoosting ? 
+            props->boostingSpeedAdjustment * 0.5f : 
+            0.0f;
 
     // if the car is driving forward, boosting adds to what its currently doing
     else if (driveInput > 0.0) { 
@@ -44,7 +47,7 @@ void Tire::UpdateTargetSpeed(float driveInput, bool isBoosting, CarProperties* p
     // if going backwards, boosting negates the reversing
     else {
         this->targetSpeed = isBoosting ? 
-            props->boostingSpeedAdjustment : 
+            props->boostingSpeedAdjustment * 0.5f : 
             props->maxBackwardSpeed;
     }
 }
@@ -158,18 +161,4 @@ void Tire::UpdateDrive(float driveInput, bool isDrifting, bool isBoosting, CarPr
     // apply the force
     b2Vec2 forceVector = b2MulSV(force, forwardNormal);
     b2Body_ApplyForceToCenter(bodyId, forceVector, true);
-    
-    // if (isDrifting) {
-    //     // make sure we don't lose momentum while drifting
-    //     b2Vec2 newLinearVelocity = b2Body_GetLinearVelocity(bodyId);
-    //     float newSpeed = b2Length(newLinearVelocity);
-    //     if (newSpeed < totalSpeed) {
-    //         // add a compensation force to maintain speed
-    //         float speedLoss = (totalSpeed - newSpeed) * 0.85f;
-    //         b2Vec2 currentDir = b2Normalize(newLinearVelocity);
-    //         float compensationForce = speedLoss * props->maxDriveForce / props->maxForwardSpeed;
-    //         b2Vec2 boostVector = b2MulSV(compensationForce, currentDir);
-    //         b2Body_ApplyForceToCenter(bodyId, boostVector, true);
-    //     }
-    // }
 }

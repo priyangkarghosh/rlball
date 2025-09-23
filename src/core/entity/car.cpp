@@ -118,9 +118,10 @@ void Car::Update(float deltaTime) {
     ApplyBoost(deltaTime);
 }
 
+#define DEG2RAD (B2_PI / 180.0f)
 void Car::UpdateSteering() {
     // base steering parametres
-    float lockAngle = props->maxSteerAngle;
+    float lockAngle = props->maxSteerAngle * DEG2RAD;
     float steerSpeed = 10.0f;
     float maxMotorSpeed = 50.0f;
     float motorTorque = props->steerTorque;
@@ -137,7 +138,7 @@ void Car::UpdateSteering() {
 
     // drift adjustments
     if (driftActive) {
-        lockAngle *= 1.75f;
+        lockAngle = props->maxDriftSteerAngle * DEG2RAD;
         steerSpeed *= 2.0f;
         maxMotorSpeed *= 2.0f;
         motorTorque *= 1.5f;

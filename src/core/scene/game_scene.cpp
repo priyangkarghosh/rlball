@@ -258,15 +258,6 @@ void GameScene::DrawCar() {
             size_t nextIndex = (i + 1) % vertices.size();
             DrawLineV(screenVertices[i], screenVertices[nextIndex], carColor);
         }
-        
-        // Fill the car shape (simple approximation using triangles from center)
-        Vector2 center = {carPosPixels.x, carPosPixels.y};
-        for (size_t i = 0; i < vertices.size(); ++i) {
-            size_t nextIndex = (i + 1) % vertices.size();
-            DrawTriangle(center, screenVertices[i], screenVertices[nextIndex], 
-                        ColorAlpha(carColor, 0.7f));
-        }
-        
         delete[] screenVertices;
     }
     
@@ -297,18 +288,5 @@ void GameScene::DrawCar() {
         Vector2 tireOrigin = {tireWidthPixels/2, tireHeightPixels/2};
         
         DrawRectanglePro(tireRect, tireOrigin, carAngle * RAD2DEG, DARKBROWN);
-    }
-    
-    // Draw direction indicator on car front
-    float carFrontX = carPosPixels.x + cosf(carAngle - PI/2) * world->MetersToPixels(0.4f);
-    float carFrontY = carPosPixels.y + sinf(carAngle - PI/2) * world->MetersToPixels(0.4f);
-    DrawCircle(carFrontX, carFrontY, 5, YELLOW);
-    
-    // Draw boost effect when boosting
-    if (playerCar->IsBoosting()) {
-        float boostX = carPosPixels.x - cosf(carAngle - PI/2) * world->MetersToPixels(0.6f);
-        float boostY = carPosPixels.y - sinf(carAngle - PI/2) * world->MetersToPixels(0.6f);
-        DrawCircle(boostX, boostY, 8, ORANGE);
-        DrawCircle(boostX, boostY, 5, YELLOW);
     }
 }
