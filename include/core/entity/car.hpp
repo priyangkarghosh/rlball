@@ -43,9 +43,6 @@ public:
     ~Car();
     
     void Update(float deltaTime);
-    b2Vec2 GetForwardVelocity();
-    b2Vec2 GetLateralVelocity();
-    void LimitSpeed();
     
     // input setters
     inline void SetDriving(float input) { driveInput = input; }

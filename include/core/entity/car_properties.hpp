@@ -9,14 +9,14 @@ struct CarShape {
     static CarShape Default() {
         return CarShape{
             .vertices = {
-                {-0.2f,  0.5f},   // front left
-                { 0.2f,  0.5f},  // front right
+                {-0.15f,  0.4f},  // front left
+                { 0.15f,  0.4f},  // front right
                 { 0.2f, -0.5f},  // rear right
                 {-0.2f, -0.5f},  // rear left
             },
             .tirePositions = {
-                {-0.3f,  0.4f},  // front left
-                { 0.3f,  0.4f},  // front right
+                {-0.25f,  0.3f},  // front left
+                { 0.25f,  0.3f},  // front right
                 {-0.3f, -0.4f},  // rear left
                 { 0.3f, -0.4f},  // rear right
             }
@@ -27,44 +27,42 @@ struct CarShape {
 // PROPERTIES SHOULD ALL BE IN B2D UNITS
 struct CarProperties {
     // acceleration + deceleration
-    float maxForwardSpeed = 6.0f;
-    float maxBackwardSpeed = -4.0f;
+    float maxForwardSpeed = 4.0f;
+    float maxBackwardSpeed = -3.0f;
+    float boostingSpeedAdjustment = 6.0f;
+
     float maxDriveForce = 4.0f;
-    float reverseDriveForceMultiplier = 0.7f;
-    float brakeForce = 0.5f;
+    float maintenanceThrustMultiplier = 0.3f;
    
     // boost properties
-    float boostForce = 120.0f;
     float boostMaxSpeed = 9.0f;
     float maxBoostAmount = 100.0f;
     float boostConsumptionRate = 20.0f;
    
     // steering
-    float maxSteerAngle = 20.0f;
+    float maxSteerAngle = 1.13446f;
     float steerTorque = 1000.0f;
     float steerSpeed = 8.0f;
-    float minSpeedToTurn = 0.2f;
     float highSpeedSteerReduction = 0.7f;
     float powerslideSteerMultiplier = 1.3f;
    
     // physics properties
     float density = 1.0f;
-    float friction = 0.3f;
+    float friction = 0.05f;
     float restitution = 0.2f;
-    float angularDamping = 4.0f;
-    float linearDamping = 1.2f;
    
     // traction
+    float angularDecay = -0.25f;
     float maxLateralImpulse = 3.0f;
-    float defaultTraction = 0.9f;
-    float driftTraction = 0.4f;
+    float defaultTraction = 0.98f;
+    float driftTraction = 0.35f;
    
     // car shape and tire positions
     CarShape shape = CarShape::Default();
    
     // tire dimensions
-    float tireWidth = 0.08f;
-    float tireHeight = 0.12f;
+    float tireWidth = 0.1f;
+    float tireHeight = 0.15f;
    
     // presets
     static CarProperties Default() {

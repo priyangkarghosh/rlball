@@ -4,7 +4,7 @@
 #include "core/entity/tire.hpp"
 #include <cmath>
 
-#define EPSILON 1e-5
+#define EPSILON 1e-5f
 
 Car::Car(
     const b2WorldId worldId, 
@@ -17,8 +17,6 @@ Car::Car(
     bodyDef.type = b2_dynamicBody;
     bodyDef.position = position;
     bodyDef.rotation = b2MakeRot(angle);
-    bodyDef.angularDamping = props->angularDamping;
-    bodyDef.linearDamping = props->linearDamping;
     bodyId = b2CreateBody(worldId, &bodyDef);
 
     // create car shape using vertices from CarShape
@@ -93,117 +91,100 @@ Car::Car(
 }
 
 Car::~Car() {
-    // Clean up joints
+    // clean up joints
     for (auto jointId : tireJoints) {
-        if (b2Joint_IsValid(jointId)) {
-            b2DestroyJoint(jointId);
-        }
+        if (b2Joint_IsValid(jointId)) b2DestroyJoint(jointId);
     }
     
-    // Tires will be automatically destroyed by their destructors
-    
-    // Destroy car body
-    if (b2Body_IsValid(bodyId)) {
-        b2DestroyBody(bodyId);
-    }
+    // destroy car body
+    if (b2Body_IsValid(bodyId)) b2DestroyBody(bodyId);
 }
 
 void Car::Update(float deltaTime) {
-    // Update steering for front wheels
+    // update steering for front wheels
     UpdateSteering();
 
-    // Update all tires
+    // update all tires
     for (auto& tire : tires) {
-        tire->UpdateTraction(false, const_cast<CarProperties*>(props));
-        tire->UpdateDrive(driveInput, const_cast<CarProperties*>(props));
+        tire->Update(
+            this->driveInput, 
+            this->driftActive, 
+            this->isBoosting, 
+            const_cast<CarProperties*>(props)
+        );
     }
 
-
-    // Apply car-level physics
-    //if (boostActive && currentBoost > 0)
-    //    ApplyBoost(deltaTime);
-    //LimitSpeed();
-}
-
-b2Vec2 Car::GetForwardVelocity() {
-    b2Vec2 normal = b2Body_GetWorldVector(bodyId, (b2Vec2){0, 1});  // Fixed: consistent forward vector
-    return b2MulSV(b2Dot(normal, this->Velocity()), normal);
-}
-
-b2Vec2 Car::GetLateralVelocity() {
-    b2Vec2 normal = b2Body_GetWorldVector(bodyId, (b2Vec2){1, 0});
-    return b2MulSV(b2Dot(normal, this->Velocity()), normal);
+    // apply car-level physics
+    ApplyBoost(deltaTime);
 }
 
 void Car::UpdateSteering() {
-    // Steering parameters
-    float lockAngle = props->maxSteerAngle;  // Use from properties (already in radians)
-    
-    // Calculate desired angle based on input
-    float desiredAngle = 0.0f;
-    if (fabs(steerInput) > 0.01f) {
-        desiredAngle = steerInput * lockAngle;  // steerInput is -1 to 1
-       
-        // Optional: Reduce steering at high speed
-        b2Vec2 forwardVel = GetForwardVelocity();
-        float speed = b2Length(forwardVel);
-        if (speed > props->maxForwardSpeed * 0.8f) {
-            desiredAngle *= props->highSpeedSteerReduction;
-        }
-       
-        // Optional: Reverse steering when going backwards
-        b2Vec2 forwardNormal = b2Body_GetWorldVector(bodyId, (b2Vec2){0, 1});
-        float forwardSpeed = b2Dot(forwardNormal, b2Body_GetLinearVelocity(bodyId));
-        if (forwardSpeed < -0.5f) {  // Going backwards
-            desiredAngle = -desiredAngle;
-        }
+    // base steering parametres
+    float lockAngle = props->maxSteerAngle;
+    float steerSpeed = 10.0f;
+    float maxMotorSpeed = 50.0f;
+    float motorTorque = props->steerTorque;
+
+    // velocity calculations
+    b2Vec2 linearVelocity = b2Body_GetLinearVelocity(bodyId);
+    float speed = b2Length(linearVelocity);
+
+    b2Vec2 forwardNormal = b2Body_GetWorldVector(bodyId, (b2Vec2){0, 1});
+    float forwardSpeed = b2Dot(forwardNormal, linearVelocity);
+
+    b2Vec2 lateralNormal = b2Body_GetWorldVector(bodyId, (b2Vec2){1, 0});
+    float lateralSpeed = b2Dot(lateralNormal, linearVelocity);
+
+    // drift adjustments
+    if (driftActive) {
+        lockAngle *= 1.75f;
+        steerSpeed *= 2.0f;
+        maxMotorSpeed *= 2.0f;
+        motorTorque *= 1.5f;
+        if (speed < props->maxForwardSpeed * 0.3f)
+            lockAngle *= 1.2f;
     }
-   
-    // Apply steering to front wheels only (first 2 joints)
+
+    // desired steering angle
+    float desiredAngle = (fabs(steerInput) > 0.01f) ? steerInput * lockAngle : 0.0f;
+
+    // steering reduction
+    float speedThreshold = driftActive ?
+        props->maxForwardSpeed * 0.95f : props->maxForwardSpeed * 0.8f;
+    if (speed > speedThreshold) {
+        float reductionFactor = driftActive ?
+            props->highSpeedSteerReduction + 0.2f : props->highSpeedSteerReduction;
+
+        desiredAngle *= b2ClampFloat(reductionFactor, 0.3f, 1.0f);
+    }
+
+    // apply steering to front tires
     for (size_t i = 0; i < 2 && i < tireJoints.size(); ++i) {
-        // Get current angle of the joint
         float currentAngle = b2RevoluteJoint_GetAngle(tireJoints[i]);
-       
-        // Calculate angle difference
-        float angleDiff = desiredAngle - currentAngle;
-        
-        // Normalize angle difference to [-π, π]
-        while (angleDiff > B2_PI) angleDiff -= 2.0f * B2_PI;
+        float angleDiff    = desiredAngle - currentAngle;
+
+        // normalize difference
+        while (angleDiff >  B2_PI) angleDiff -= 2.0f * B2_PI;
         while (angleDiff < -B2_PI) angleDiff += 2.0f * B2_PI;
-        
-        // Use motor to drive to desired angle
-        float motorSpeed = angleDiff * 10.0f;  // Proportional control - adjust multiplier for responsiveness
-        
-        // Clamp motor speed for realistic steering
-        float maxSteerSpeed = 5.0f;  // radians/sec - adjust as needed
-        motorSpeed = b2ClampFloat(motorSpeed, -maxSteerSpeed, maxSteerSpeed);
-        
-        // Apply motor settings
+
+        float motorSpeed = b2ClampFloat(angleDiff * steerSpeed, -maxMotorSpeed, maxMotorSpeed);
+
         b2RevoluteJoint_EnableMotor(tireJoints[i], true);
         b2RevoluteJoint_SetMotorSpeed(tireJoints[i], motorSpeed);
-        b2RevoluteJoint_SetMaxMotorTorque(tireJoints[i], props->steerTorque);
-        
-        // Set limits to prevent over-rotation
+        b2RevoluteJoint_SetMaxMotorTorque(tireJoints[i], motorTorque);
+
         b2RevoluteJoint_EnableLimit(tireJoints[i], true);
         b2RevoluteJoint_SetLimits(tireJoints[i], -lockAngle, lockAngle);
     }
 }
 
 void Car::ApplyBoost(float deltaTime) {
-    if (currentBoost <= 0.0f) {
+    if (!boostActive || currentBoost <= 0.0f) {
         isBoosting = false;
         return;
     }
 
     currentBoost -= props->boostConsumptionRate * deltaTime;
-    currentBoost = std::max(0.0f, currentBoost);
-
-    if (driveInput > 0.0f && currentBoost > 0.0f) {
-        isBoosting = true;
-        b2Vec2 forward = b2Body_GetWorldVector(bodyId, (b2Vec2){0, 1});  // Fixed: consistent forward
-        b2Vec2 boostForceVec = b2MulSV(props->boostForce, forward);
-        b2Body_ApplyForceToCenter(bodyId, boostForceVec, true);
-    } else {
-        isBoosting = false;
-    }
+    currentBoost  = std::max(0.0f, currentBoost);
+    isBoosting = (currentBoost > 0.0f);
 }
