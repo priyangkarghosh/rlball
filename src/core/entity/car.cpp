@@ -22,12 +22,10 @@ Car::Car(
     // create car shape using vertices from CarShape
     const auto& vertices = props->shape.vertices;
     if (vertices.size() >= 3) {
-        // Convert std::vector to array for Box2D
+        // convert vector to array for box2d
         b2Vec2* vertexArray = new b2Vec2[vertices.size()];
-        for (size_t i = 0; i < vertices.size(); ++i) {
-            vertexArray[i] = vertices[i];
-        }
-        
+        for (size_t i = 0; i < vertices.size(); ++i)
+            vertexArray[i] = vertices[i];      
         b2Hull hull = b2ComputeHull(vertexArray, (int)vertices.size());
         b2Polygon hitbox = b2MakePolygon(&hull, 0.0f);
         
@@ -36,7 +34,6 @@ Car::Car(
         shapeDef.material.friction = props->friction;
         shapeDef.material.restitution = props->restitution;
         b2CreatePolygonShape(bodyId, &shapeDef, &hitbox);
-        
         delete[] vertexArray;
     }
 
@@ -47,11 +44,11 @@ Car::Car(
     for (size_t i = 0; i < tirePositions.size(); ++i) {
         const auto& tirePos = tirePositions[i];
     
-        // Convert tire position to world space
+        // convert tire position to world space
         b2Vec2 worldTirePos = b2Body_GetWorldPoint(bodyId, tirePos);
         float worldAngle = b2Rot_GetAngle(b2Body_GetRotation(bodyId));
     
-        // Create tire using dimensions from CarProperties
+        // create tire using dimensions from CarProperties
         auto tire = std::make_unique<Tire>(worldId, worldTirePos, worldAngle,
                                         props->tireWidth, props->tireHeight);
     
@@ -61,19 +58,19 @@ Car::Car(
         jointDef.localAnchorA = tirePos;
         jointDef.localAnchorB = {0, 0};
         
-        // Only front wheels (first 2) should be steerable
+        // only front wheels (first 2) should be steerable
         if (i < 2) {
-            // Front wheels - enable steering
+            // front wheels
             jointDef.enableLimit = true;
             jointDef.lowerAngle = -props->maxSteerAngle;
             jointDef.upperAngle = props->maxSteerAngle;
             
-            // Enable motor for steering control
+            // enable motor for steering control
             jointDef.enableMotor = true;
             jointDef.maxMotorTorque = props->steerTorque;
-            jointDef.motorSpeed = 0.0f;  // Will be set in UpdateSteering()
+            jointDef.motorSpeed = 0.0f; 
         } else {
-            // Rear wheels - fixed position (no steering)
+            // rear wheels
             jointDef.enableLimit = true;
             jointDef.lowerAngle = 0.0f;
             jointDef.upperAngle = 0.0f;
