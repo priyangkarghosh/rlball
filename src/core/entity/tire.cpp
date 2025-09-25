@@ -25,10 +25,10 @@ Tire::Tire(
     b2CreatePolygonShape(bodyId, &shapeDef, &hitbox);
 }
 
-void Tire::Update(float driveInput, bool isDrifting, bool isBoosting, CarProperties* props) {
+void Tire::Update(float driveInput, bool isBoosting, CarProperties* props) {
     this->UpdateTargetSpeed(driveInput, isBoosting, props);
-    this->UpdateTraction(isDrifting, props);
-    this->UpdateDrive(driveInput, isDrifting, isBoosting, props);
+    this->UpdateTraction(props);
+    this->UpdateDrive(driveInput, isBoosting, props);
 }
 
 void Tire::UpdateTargetSpeed(float driveInput, bool isBoosting, CarProperties* props) {
@@ -53,7 +53,7 @@ void Tire::UpdateTargetSpeed(float driveInput, bool isBoosting, CarProperties* p
 }
 
 // update methods
-void Tire::UpdateTraction(bool isDrifting, CarProperties* props) {
+void Tire::UpdateTraction(CarProperties* props) {
     // velocity calculations
     b2Vec2 linearVelocity = b2Body_GetLinearVelocity(bodyId);
 
@@ -83,23 +83,13 @@ void Tire::UpdateTraction(bool isDrifting, CarProperties* props) {
     float slipRatio = fmin(fabsf(slipAngle) / (B2_PI * 0.25f), 1.0f);
 
     // calculate traction multiplier
+    // -> high traction at low slip, decreasing with slip angle
     float traction;
-    if (isDrifting) {
-        // since the car is drifting, maintain some slip
-        traction = props->driftTraction;
-        traction += (1.0f - props->driftTraction) * (1.0f - slipRatio) * 0.3f;
-        traction *= (0.5f + 0.5f * speedRatio);
-    } 
-    
-    else {
-        // high traction at low slip, decreasing with slip angle
-        if (slipRatio < 0.1f) traction = props->defaultTraction;
-        else if (slipRatio < 0.3f) {
-            float t = (slipRatio - 0.1f) / 0.2f;
-            traction = props->defaultTraction * (1.0f - t * 0.3f);
-        } 
-        else traction = props->defaultTraction * 0.7f * (1.0f - slipRatio * 0.5f);
-    }
+    if (slipRatio < 0.1f) traction = props->defaultTraction;
+    else if (slipRatio < 0.3f) {
+        float t = (slipRatio - 0.1f) / 0.2f;
+        traction = props->defaultTraction * (1.0f - t * 0.3f);
+    } else traction = props->defaultTraction * 0.7f * (1.0f - slipRatio * 0.5f);
     
     // apply lateral impulse with calculated traction
     float bodyMass = b2Body_GetMass(bodyId);
@@ -115,9 +105,7 @@ void Tire::UpdateTraction(bool isDrifting, CarProperties* props) {
     b2Body_ApplyLinearImpulseToCenter(bodyId, impulse, true);
    
     // apply angular damping based off whether the tire is drifting
-    float angularDamping = props->angularDecay * (
-        isDrifting ? props->driftTraction : props->defaultTraction
-    );
+    float angularDamping = props->angularDecay * props->defaultTraction;
     b2Body_ApplyAngularImpulse(
         bodyId,
         angularDamping * b2Body_GetRotationalInertia(bodyId) * b2Body_GetAngularVelocity(bodyId),
@@ -125,23 +113,11 @@ void Tire::UpdateTraction(bool isDrifting, CarProperties* props) {
     );
    
     // apply drag force
-    float dragMultiplier = isDrifting ? props->driftTraction : props->defaultTraction;
-    b2Vec2 dragForce = b2MulSV(DRAG_COEFFICIENT * dragMultiplier, forwardVelocity);
-    
-    // add lateral drag when drifting
-    if (isDrifting && fabsf(lateralSpeed) > EPSILON) {
-        float lateralDragCoeff = DRAG_COEFFICIENT * 0.5f;
-        b2Vec2 lateralDrag = b2MulSV(
-            lateralDragCoeff * fabsf(lateralSpeed), 
-            b2Normalize(b2Neg(lateralVelocity))
-        );
-        dragForce = b2Add(dragForce, lateralDrag);
-    }
-    
+    b2Vec2 dragForce = b2MulSV(DRAG_COEFFICIENT, forwardVelocity);
     b2Body_ApplyForceToCenter(bodyId, dragForce, true);
 }
 
-void Tire::UpdateDrive(float driveInput, bool isDrifting, bool isBoosting, CarProperties* props) {
+void Tire::UpdateDrive(float driveInput, bool isBoosting, CarProperties* props) {
     // get velocity information
     b2Vec2 linearVelocity = b2Body_GetLinearVelocity(bodyId);
     float totalSpeed = b2Length(linearVelocity);

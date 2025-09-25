@@ -41,12 +41,9 @@ struct CarProperties {
    
     // steering
     float maxSteerAngle = 70.0f;
-    float maxDriftSteerAngle = 130.0f;
-
     float steerTorque = 1000.0f;
     float steerSpeed = 8.0f;
     float highSpeedSteerReduction = 0.7f;
-    float powerslideSteerMultiplier = 1.3f;
    
     // physics properties
     float density = 1.0f;
@@ -57,7 +54,6 @@ struct CarProperties {
     float angularDecay = -0.25f;
     float maxLateralImpulse = 3.0f;
     float defaultTraction = 0.98f;
-    float driftTraction = 0.35f;
    
     // car shape and tire positions
     CarShape shape = CarShape::Default();

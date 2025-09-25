@@ -12,8 +12,8 @@ private:
 
     // internal methods
     void UpdateTargetSpeed(float driveInput, bool isBoosting, CarProperties* props);
-    void UpdateTraction(bool isDrifting, CarProperties* props);
-    void UpdateDrive(float driveInput, bool isDrifting, bool isBoosting, CarProperties* props);
+    void UpdateTraction(CarProperties* props);
+    void UpdateDrive(float driveInput, bool isBoosting, CarProperties* props);
 
 public:
     b2BodyId bodyId;
@@ -24,5 +24,5 @@ public:
     );
     ~Tire() { b2DestroyBody(bodyId); };
 
-    void Update(float driveInput, bool isDrifting, bool isBoosting, CarProperties* props);
+    void Update(float driveInput, bool isBoosting, CarProperties* props);
 };

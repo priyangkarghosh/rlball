@@ -27,7 +27,6 @@ private:
     float driveInput = 0.0f;
     float steerInput = 0.0f;
     bool boostActive = false;
-    bool driftActive = false;
     
     // internal update methods
     void UpdateSteering();
@@ -48,7 +47,6 @@ public:
     inline void SetDriving(float input) { driveInput = input; }
     inline void SetSteering(float input) { steerInput = input; }
     inline void SetBoost(bool boosting) { boostActive = boosting; }
-    inline void SetDrift(bool drifting) { driftActive = drifting; }
     
     // getters
     inline b2Vec2 Position() const { return b2Body_GetPosition(bodyId); }

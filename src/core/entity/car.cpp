@@ -105,7 +105,6 @@ void Car::Update(float deltaTime) {
     for (auto& tire : tires) {
         tire->Update(
             this->driveInput, 
-            this->driftActive, 
             this->isBoosting, 
             const_cast<CarProperties*>(props)
         );
@@ -133,33 +132,17 @@ void Car::UpdateSteering() {
     b2Vec2 lateralNormal = b2Body_GetWorldVector(bodyId, (b2Vec2){1, 0});
     float lateralSpeed = b2Dot(lateralNormal, linearVelocity);
 
-    // drift adjustments
-    if (driftActive) {
-        lockAngle = props->maxDriftSteerAngle * DEG2RAD;
-        steerSpeed *= 2.0f;
-        maxMotorSpeed *= 2.0f;
-        motorTorque *= 1.5f;
-        if (speed < props->maxForwardSpeed * 0.3f)
-            lockAngle *= 1.2f;
-    }
-
     // desired steering angle
     float desiredAngle = (fabs(steerInput) > 0.01f) ? steerInput * lockAngle : 0.0f;
 
     // steering reduction
-    float speedThreshold = driftActive ?
-        props->maxForwardSpeed * 0.95f : props->maxForwardSpeed * 0.8f;
-    if (speed > speedThreshold) {
-        float reductionFactor = driftActive ?
-            props->highSpeedSteerReduction + 0.2f : props->highSpeedSteerReduction;
-
-        desiredAngle *= b2ClampFloat(reductionFactor, 0.3f, 1.0f);
-    }
+    float speedThreshold = props->maxForwardSpeed * 0.8f;
+    if (speed > speedThreshold) desiredAngle *= b2ClampFloat(props->highSpeedSteerReduction, 0.3f, 1.0f);
 
     // apply steering to front tires
     for (size_t i = 0; i < 2 && i < tireJoints.size(); ++i) {
         float currentAngle = b2RevoluteJoint_GetAngle(tireJoints[i]);
-        float angleDiff    = desiredAngle - currentAngle;
+        float angleDiff = desiredAngle - currentAngle;
 
         // normalize difference
         while (angleDiff >  B2_PI) angleDiff -= 2.0f * B2_PI;
