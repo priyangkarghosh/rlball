@@ -10,8 +10,14 @@ public:
 
     void Load() override;   
     void Update() override; 
-    void Draw() override;   
+    void Draw() override; 
 
 private:
     Button* returnMainButton;
+    Button* emptyBoxButton1;
+    Button* emptyBoxButton2;
+    Button* checkedBoxButton;
+
+    void createDifficultyBlock();
+    void createVolumeBlock();
 };
