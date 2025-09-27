@@ -1,6 +1,7 @@
 #pragma once
 #include "core/scene/Scene.hpp"
 #include "raylib/raylib.h"
+#include "asset/button.hpp"
 
 class SettingScene : public Scene {
 public:
@@ -12,4 +13,5 @@ public:
     void Draw() override;   
 
 private:
+    Button* returnMainButton;
 };
