@@ -1,6 +1,7 @@
 #pragma once
 #include "core/scene/Scene.hpp"
 #include "raylib/raylib.h"
+#include "asset/button.hpp"
 
 class MenuScene : public Scene {
 public:
@@ -12,4 +13,10 @@ public:
     void Draw() override;   
 
 private:
+    Texture2D backgroundTexture;
+    Texture2D LogoTexture;
+    Vector2 titlePosition;
+    Button *PlayButton;
+    Button *SettingsButton;
+    Button *QuitButton;
 };
