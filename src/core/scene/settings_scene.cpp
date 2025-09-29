@@ -9,7 +9,7 @@ const int settingBoxWidth = screenWidth/2 - 150;
 const int settingBoxHeight = screenHeight - 300;
 
 // difficulty button array, 0 = unchecked, 1 = checked
-bool diffStateArray[3] = {0, 1, 0};
+bool diffStateArray[3] = {0, 1, 0}; // medium difficulty by default
 
 SettingsScene::SettingsScene() {}
 
@@ -41,7 +41,6 @@ void SettingsScene::Update(float deltaTime) {
     bool mousePressed = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
 
     if(returnMainButton->isPressed(mousePosition, mousePressed)) {
-        std::cout << "fdsasfsdfa\n";
         LoadScene(new MenuScene());
     }
         
@@ -73,21 +72,10 @@ void SettingsScene::createDifficultyBlock() {
     DrawText("Medium", 180, 270 + heightDiff, 50, GRAY);
     DrawText("Hard", 180, 270 + heightDiff*2, 50, GRAY);
 
-    if (diffStateArray[0]) { // checked 1st box
-        checkedBoxButton->setPositionAndDraw({settingBoxWidth - 40, 270});
-        emptyBoxButtonArray[1]->Draw();
-        emptyBoxButtonArray[2]->Draw();
-    } else { // unchecked 1st box
-        emptyBoxButtonArray[0]->Draw();
-        if (diffStateArray[1]) {// checked 2nd box
-            checkedBoxButton->setPositionAndDraw({settingBoxWidth - 40, 270 + heightDiff});
-            emptyBoxButtonArray[2]->Draw();
-        } else { // checked 3rd box
-            emptyBoxButtonArray[1]->Draw();
-            checkedBoxButton->setPositionAndDraw({settingBoxWidth - 40, 270 + heightDiff*2});
-        }
-    }
-    
+    for(int i=0; i < sizeof(emptyBoxButtonArray) / sizeof(emptyBoxButtonArray[0]); i++)
+        if (diffStateArray[i]) // found checked box
+            checkedBoxButton->setPositionAndDraw({settingBoxWidth - 40, 270 + heightDiff*i});
+        else emptyBoxButtonArray[i]->Draw();
 }
 
 
