@@ -8,14 +8,15 @@ public:
     SettingScene();            
     ~SettingScene();           
 
-    void Load() override;   
-    void Update() override; 
-    void Draw() override; 
+    void Load() override; 
+    void Update() override;
+    void Draw() override;
+
+    bool* getDiffStateArray();
 
 private:
     Button* returnMainButton;
-    Button* emptyBoxButton1;
-    Button* emptyBoxButton2;
+    Button* emptyBoxButtonArray[3];
     Button* checkedBoxButton;
 
     void createDifficultyBlock();
