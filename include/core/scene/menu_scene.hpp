@@ -1,15 +1,17 @@
 #pragma once
-#include "core/scene/Scene.hpp"
+#include "core/scene/scene.hpp"
 #include "raylib/raylib.h"
 #include "asset/button.hpp"
 
 class MenuScene : public Scene {
+private:
+
 public:
     MenuScene();            
     ~MenuScene();           
 
     void Load() override;   
-    void Update() override; 
+    void Update(float deltaTime) override; 
     void Draw() override;   
 
 private:

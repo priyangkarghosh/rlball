@@ -3,14 +3,16 @@
 
 class Scene {
 public:
+    static Scene* currentScene;
     virtual ~Scene() = default;
 
-    virtual void Update() = 0;
-    virtual void Draw() = 0;
     virtual void Load() {}
     virtual void Unload() {}
 
-    // Scene Management
-    static Scene* currentScene;
+    virtual void Update(float deltaTime) {}
+    virtual void FixedUpdate(float fixedDeltaTime) {}
+    virtual void Draw() {}
+
+    // scene management
     static void LoadScene(Scene* newScene);
 };

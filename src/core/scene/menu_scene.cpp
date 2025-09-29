@@ -1,7 +1,7 @@
-#include "core/scene/MenuScene.hpp"
-#include "core/scene/GameScene.hpp"
-#include "core/scene/SettingScene.hpp"
 #include "asset/button.hpp"
+#include "core/scene/menu_scene.hpp"
+#include "core/scene/game_scene.hpp"
+#include "core/scene/settings_scene.hpp"
 #include <iostream>
 
 MenuScene::MenuScene() {}
@@ -44,7 +44,7 @@ void MenuScene::Load() {
     UnloadTexture(exit_button_temp);
 }
 
-void MenuScene::Update() {
+void MenuScene::Update(float deltaTime) {
 
     Vector2 mousePoint = GetMousePosition();
 
@@ -61,17 +61,18 @@ void MenuScene::Update() {
     if (PlayButton->Hovered(mousePoint) || SettingsButton->Hovered(mousePoint) || QuitButton->Hovered(mousePoint)) {
         SetMouseCursor(MOUSE_CURSOR_POINTING_HAND);
     }
+
     if (PlayButton->isPressed(mousePoint, mouse)) {
         LoadScene(new GameScene());
     }
+
     if (SettingsButton->isPressed(mousePoint, mouse)) {
         LoadScene(new SettingScene());
     }
+
     if (QuitButton->isPressed(mousePoint, mouse)) {
         CloseWindow();
-    }
-
-    
+    }    
 }
 
 void MenuScene::Draw() {
