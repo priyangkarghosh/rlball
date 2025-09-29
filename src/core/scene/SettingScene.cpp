@@ -11,31 +11,29 @@ const int settingBoxHeight = screenHeight - 300;
 // difficulty button array, 0 = unchecked, 1 = checked
 bool diffStateArray[3] = {0, 1, 0};
 
-SettingScene::SettingScene() {
-    returnMainButton = new Button("include/asset/back_button.png", {25, 25}, 0.075);
-    emptyBoxButton1 = new Button("include/asset/checkbox_empty.png", {0, 0}, 0.2);
-    emptyBoxButton2 = new Button("include/asset/checkbox_empty.png", {0, 0}, 0.2);
-    checkedBoxButton = new Button("include/asset/checkbox_full.png", {0, 0}, 0.2);
-}
+SettingScene::SettingScene() {}
 
 SettingScene::~SettingScene() {
     // delete pointer
     if (returnMainButton)
         delete returnMainButton;
-    if (emptyBoxButton1)
-        delete emptyBoxButton1;
-        if (emptyBoxButton2)
-        delete emptyBoxButton2;
+    if (emptyBoxButtonArray[0])
+        delete emptyBoxButtonArray[0];
+    if (emptyBoxButtonArray[1])
+        delete emptyBoxButtonArray[1];
+    if (emptyBoxButtonArray[2])
+        delete emptyBoxButtonArray[2];
     if (checkedBoxButton)
         delete checkedBoxButton;
 }
 
 void SettingScene::Load() {
-    // check if any buttons are null pointers
-    if (!returnMainButton || !emptyBoxButton1 || !emptyBoxButton2 || !checkedBoxButton) {
-        std::cout << "button is nullptr" << std::endl;
-        return;
-    }
+    returnMainButton = new Button("include/asset/back_button.png", {25, 25}, 0.075);
+
+    float heightDiff = 100;
+    for(int i=0; i < sizeof(emptyBoxButtonArray)/sizeof(emptyBoxButtonArray[0]); i++)
+        emptyBoxButtonArray[i] = new Button("include/asset/checkbox_empty.png", {settingBoxWidth - 40, 270 + heightDiff*i}, 0.2);
+    checkedBoxButton = new Button("include/asset/checkbox_full.png", {0, 0}, 0.2);
 }
 
 void SettingScene::Update() {
@@ -44,6 +42,13 @@ void SettingScene::Update() {
 
     if(returnMainButton->isPressed(mousePosition, mousePressed))
         LoadScene(new MenuScene());
+
+    for(int i=0; i < sizeof(emptyBoxButtonArray)/sizeof(emptyBoxButtonArray[0]); i++)
+        if(emptyBoxButtonArray[i]->isPressed(mousePosition, mousePressed)) {
+            diffStateArray[i] = 1;
+            diffStateArray[(i+1)%3] = 0;
+            diffStateArray[(i+2)%3] = 0;
+        }
 }
 
 void SettingScene::Draw() {
@@ -60,25 +65,21 @@ void SettingScene::createDifficultyBlock() {
     DrawText("Difficulty", 180, 180, 70, GRAY);
 
     float heightDiff = 100;
-    if (diffStateArray[0] == 1) { // checked 1st box
-        checkedBoxButton->setPositionAndDraw({settingBoxWidth - 50, 270});
-        emptyBoxButton1->setPositionAndDraw({settingBoxWidth - 50, 270 + heightDiff});
-        emptyBoxButton2->setPositionAndDraw({settingBoxWidth - 50, 270 + heightDiff*2});
-    } else { // unchecked 1st box
-        emptyBoxButton1->setPositionAndDraw({settingBoxWidth - 50, 270});
-        if (diffStateArray[1] == 1) {// checked 2nd box
-            checkedBoxButton->setPositionAndDraw({settingBoxWidth - 50, 270 + heightDiff});
-            emptyBoxButton2->setPositionAndDraw({settingBoxWidth - 50, 270 + heightDiff*2});
-        } else { // checked 3rd box
-            emptyBoxButton2->setPositionAndDraw({settingBoxWidth - 50, 270 + heightDiff});
-            checkedBoxButton->setPositionAndDraw({settingBoxWidth - 50, 270 + heightDiff*2});
-        }
-    }
-    
-}
+    DrawText("Easy", 180, 270, 50, GRAY);
+    DrawText("Medium", 180, 270 + heightDiff, 50, GRAY);
+    DrawText("Hard", 180, 270 + heightDiff*2, 50, GRAY);
 
+    for(int i=0; i < sizeof(emptyBoxButtonArray)/sizeof(emptyBoxButtonArray[0]); i++)
+        if(diffStateArray[i] == 1)
+            checkedBoxButton->setPositionAndDraw({settingBoxWidth - 40, 270 + heightDiff*i});
+        else emptyBoxButtonArray[i]->Draw();
+}
 
 void SettingScene::createVolumeBlock() {
     DrawRectangle(screenWidth/2 + 50, 150, settingBoxWidth, settingBoxHeight, LIGHTGRAY);
     DrawText("Volume", screenWidth/2 + 175, 180, 70, GRAY);
+}
+
+bool* getDiffStateArray() {
+    return diffStateArray;
 }
