@@ -55,7 +55,12 @@ void MenuScene::Update() {
     //Check if left mouse button is pressed
     bool mouse = IsMouseButtonPressed(MOUSE_LEFT_BUTTON);
 
+    
+    SetMouseCursor(MOUSE_CURSOR_DEFAULT);
     //if button is pressed then load the correct screen
+    if (PlayButton->Hovered(mousePoint) || SettingsButton->Hovered(mousePoint) || QuitButton->Hovered(mousePoint)) {
+        SetMouseCursor(MOUSE_CURSOR_POINTING_HAND);
+    }
     if (PlayButton->isPressed(mousePoint, mouse)) {
         LoadScene(new GameScene());
     }
@@ -65,6 +70,8 @@ void MenuScene::Update() {
     if (QuitButton->isPressed(mousePoint, mouse)) {
         CloseWindow();
     }
+
+    
 }
 
 void MenuScene::Draw() {

@@ -31,3 +31,8 @@ bool Button::isPressed(Vector2 mousePos, bool mousePressed) {
         return true;
     return false;
 }
+
+bool Button::Hovered(Vector2 mousePos) {
+    Rectangle rect = {position.x, position.y, (float)(texture.width), static_cast<float>(texture.height)};
+    return CheckCollisionPointRec(mousePos, rect);
+}
