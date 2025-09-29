@@ -3,13 +3,13 @@
 #include "raylib/raylib.h"
 #include "asset/button.hpp"
 
-class SettingScene : public Scene {
+class SettingsScene : public Scene {
 public:
-    SettingScene();            
-    ~SettingScene();           
+    SettingsScene();            
+    ~SettingsScene();           
 
     void Load() override;   
-    void Update() override; 
+    void Update(float deltaTime) override; 
     void Draw() override; 
 
 private:

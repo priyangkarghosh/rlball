@@ -67,7 +67,7 @@ void MenuScene::Update(float deltaTime) {
     }
 
     if (SettingsButton->isPressed(mousePoint, mouse)) {
-        LoadScene(new SettingScene());
+        LoadScene(new SettingsScene());
     }
 
     if (QuitButton->isPressed(mousePoint, mouse)) {

@@ -155,7 +155,7 @@ void GameScene::Update(float deltaTime) {
     playerCar->SetDriving(driveInput);
     playerCar->SetSteering(steerInput);
     playerCar->SetBoost(IsKeyDown(KEY_SPACE));
-    playerCar->SetDrift(IsKeyDown(KEY_LEFT_SHIFT));
+    //playerCar->SetDrift(IsKeyDown(KEY_LEFT_SHIFT));
     
     // Reset positions with R
     if (IsKeyPressed(KEY_R)) {

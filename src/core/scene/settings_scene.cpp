@@ -1,5 +1,5 @@
-#include "core/scene/MenuScene.hpp"
-#include "core/scene/SettingScene.hpp"
+#include "core/scene/menu_scene.hpp"
+#include "core/scene/settings_scene.hpp"
 #include "asset/button.hpp"
 #include <iostream>
 
@@ -11,26 +11,26 @@ const int settingBoxHeight = screenHeight - 300;
 // difficulty button array, 0 = unchecked, 1 = checked
 bool diffStateArray[3] = {0, 1, 0};
 
-SettingScene::SettingScene() {
+SettingsScene::SettingsScene() {
     returnMainButton = new Button("include/asset/back_button.png", {25, 25}, 0.075);
     emptyBoxButton1 = new Button("include/asset/checkbox_empty.png", {0, 0}, 0.2);
     emptyBoxButton2 = new Button("include/asset/checkbox_empty.png", {0, 0}, 0.2);
     checkedBoxButton = new Button("include/asset/checkbox_full.png", {0, 0}, 0.2);
 }
 
-SettingScene::~SettingScene() {
+SettingsScene::~SettingsScene() {
     // delete pointer
     if (returnMainButton)
         delete returnMainButton;
     if (emptyBoxButton1)
         delete emptyBoxButton1;
-        if (emptyBoxButton2)
+    if (emptyBoxButton2)
         delete emptyBoxButton2;
     if (checkedBoxButton)
         delete checkedBoxButton;
 }
 
-void SettingScene::Load() {
+void SettingsScene::Load() {
     // check if any buttons are null pointers
     if (!returnMainButton || !emptyBoxButton1 || !emptyBoxButton2 || !checkedBoxButton) {
         std::cout << "button is nullptr" << std::endl;
@@ -38,7 +38,7 @@ void SettingScene::Load() {
     }
 }
 
-void SettingScene::Update() {
+void SettingsScene::Update(float deltaTime) {
     Vector2 mousePosition = GetMousePosition();
     bool mousePressed = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
 
@@ -46,7 +46,7 @@ void SettingScene::Update() {
         LoadScene(new MenuScene());
 }
 
-void SettingScene::Draw() {
+void SettingsScene::Draw() {
     ClearBackground(RAYWHITE);
     
     createDifficultyBlock();
@@ -55,7 +55,7 @@ void SettingScene::Draw() {
     returnMainButton->Draw();
 }
 
-void SettingScene::createDifficultyBlock() {
+void SettingsScene::createDifficultyBlock() {
     DrawRectangle(100, 150, settingBoxWidth, settingBoxHeight, LIGHTGRAY);
     DrawText("Difficulty", 180, 180, 70, GRAY);
 
@@ -78,7 +78,7 @@ void SettingScene::createDifficultyBlock() {
 }
 
 
-void SettingScene::createVolumeBlock() {
+void SettingsScene::createVolumeBlock() {
     DrawRectangle(screenWidth/2 + 50, 150, settingBoxWidth, settingBoxHeight, LIGHTGRAY);
     DrawText("Volume", screenWidth/2 + 175, 180, 70, GRAY);
 }
