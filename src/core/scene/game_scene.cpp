@@ -10,9 +10,21 @@ GameScene::GameScene()
     : world(nullptr), 
       ballBody(b2_nullBodyId),
       playerCar(nullptr) {
+    agentCar = nullptr;
+    agent = nullptr;
 }
 
 GameScene::~GameScene() {
+    // Clean up agent
+    if (agent) {
+        delete agent;
+        agent = nullptr;
+    }
+    // Clean up agent car
+    if (agentCar) {
+        delete agentCar;
+        agentCar = nullptr;
+    }
     // Clean up car
     if (playerCar) {
         delete playerCar;
@@ -40,6 +52,14 @@ void GameScene::Load() {
     // Create the player car at position (200, 300) pixels
     b2Vec2 carStartPos = world->PixelsToMeters((b2Vec2){200.0f, 300.0f});
     playerCar = new Car(worldId, &carProps, carStartPos, 0);
+    
+    // Create the agent car at a different start position (600, 300)
+    b2Vec2 agentCarStartPos = world->PixelsToMeters((b2Vec2){600.0f, 300.0f});
+    agentCar = new Car(worldId, &carProps, agentCarStartPos, 0);
+    
+    // Create the RL agent to control the agent car
+    agent = new Agent(agentCar);
+    agent->SetActionRepeat(8);
     
     // Create a ball that can be pushed around at screen position (400, 300) pixels
     b2Vec2 ballPixelPosition = (b2Vec2){400.0f, 300.0f};
@@ -131,7 +151,7 @@ void GameScene::CreateBoundaries() {
 }
 
 void GameScene::Update(float deltaTime) {
-    // Handle input for the car
+    // Handle input for the player car
     float driveInput = 0;
     float steerInput = 0;
     
@@ -157,6 +177,11 @@ void GameScene::Update(float deltaTime) {
     playerCar->SetBoost(IsKeyDown(KEY_SPACE));
     //playerCar->SetDrift(IsKeyDown(KEY_LEFT_SHIFT));
     
+    // Update agent for its car
+    if (agent) {
+        agent->Update(deltaTime);
+    }
+    
     // Reset positions with R
     if (IsKeyPressed(KEY_R)) {
         // Reset car
@@ -175,6 +200,9 @@ void GameScene::Update(float deltaTime) {
 void GameScene::FixedUpdate(float fixedDeltaTime) {
     // Update car physics
     playerCar->Update(fixedDeltaTime);
+    if (agentCar) {
+        agentCar->Update(fixedDeltaTime);
+    }
     
     // Step the physics world
     world->Tick(fixedDeltaTime);
@@ -208,6 +236,8 @@ void GameScene::Draw() {
     
     // Draw the car using the new shape system
     DrawCar();
+    // Draw agent car
+    DrawAgentCar();
     
     // Draw UI
     DrawText("Controls:", 10, 10, 20, WHITE);
@@ -288,5 +318,47 @@ void GameScene::DrawCar() {
         Vector2 tireOrigin = {tireWidthPixels/2, tireHeightPixels/2};
         
         DrawRectanglePro(tireRect, tireOrigin, carAngle * RAD2DEG, DARKBROWN);
+    }
+}
+
+void GameScene::DrawAgentCar() {
+    if (!agentCar) return;
+    b2Vec2 carPosMeters = agentCar->Position();
+    b2Vec2 carPosPixels = world->MetersToPixels(carPosMeters);
+    float carAngle = agentCar->Angle();
+    
+    // Distinct color for agent car
+    Color carColor = RED;
+    
+    const auto& vertices = carProps.shape.vertices;
+    if (vertices.size() >= 3) {
+        Vector2* screenVertices = new Vector2[vertices.size()];
+        for (size_t i = 0; i < vertices.size(); ++i) {
+            float rotatedX = vertices[i].x * cosf(carAngle) - vertices[i].y * sinf(carAngle);
+            float rotatedY = vertices[i].x * sinf(carAngle) + vertices[i].y * cosf(carAngle);
+            screenVertices[i].x = carPosPixels.x + world->MetersToPixels(rotatedX);
+            screenVertices[i].y = carPosPixels.y + world->MetersToPixels(rotatedY);
+        }
+        for (size_t i = 0; i < vertices.size(); ++i) {
+            size_t nextIndex = (i + 1) % vertices.size();
+            DrawLineV(screenVertices[i], screenVertices[nextIndex], carColor);
+        }
+        delete[] screenVertices;
+    }
+    
+    const auto& tires = agentCar->GetTires();
+    const auto& tirePositions = carProps.shape.tirePositions;
+    for (size_t i = 0; i < tires.size() && i < tirePositions.size(); ++i) {
+        float rotatedX = tirePositions[i].x * cosf(carAngle) - tirePositions[i].y * sinf(carAngle);
+        float rotatedY = tirePositions[i].x * sinf(carAngle) + tirePositions[i].y * cosf(carAngle);
+        Vector2 tireScreenPos = {
+            carPosPixels.x + world->MetersToPixels(rotatedX),
+            carPosPixels.y + world->MetersToPixels(rotatedY)
+        };
+        float tireWidthPixels = world->MetersToPixels(carProps.tireWidth);
+        float tireHeightPixels = world->MetersToPixels(carProps.tireHeight);
+        Rectangle tireRect = {tireScreenPos.x, tireScreenPos.y, tireWidthPixels, tireHeightPixels};
+        Vector2 tireOrigin = {tireWidthPixels/2, tireHeightPixels/2};
+        DrawRectanglePro(tireRect, tireOrigin, carAngle * RAD2DEG, MAROON);
     }
 }

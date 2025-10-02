@@ -3,6 +3,7 @@
 #include "core/scene/scene.hpp"
 #include "core/physics/world.hpp"
 #include "core/entity/car.hpp"
+#include "core/agent/agent.hpp"
 
 class GameScene : public Scene {
 private:
@@ -12,11 +13,14 @@ private:
     // game objects
     b2BodyId ballBody;
     Car* playerCar;
+    Car* agentCar;
     CarProperties carProps;
+    Agent* agent;
     
     // helper methods
     void CreateBoundaries();
     void DrawCar();
+    void DrawAgentCar();
 
 public:
     GameScene();

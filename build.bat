@@ -42,10 +42,10 @@ echo.
 
 REM --- Compile all files ---
 echo Compiling...
-echo Command: g++ !SRC_FILES! -std=c++17 -g -Iinclude -Iinclude/raylib -Iinclude/box2d -Llib -o build\game.exe -lraylib -lbox2d -lopengl32 -lgdi32 -lwinmm
+echo Command: g++ !SRC_FILES! -std=c++17 -g -Isrc -Iinclude -Iinclude/raylib -Iinclude/box2d -Llib -o build\game.exe -lraylib -lbox2d -lopengl32 -lgdi32 -lwinmm
 echo.
 
-g++ !SRC_FILES! -std=c++17 -g -Iinclude -Iinclude/raylib -Iinclude/box2d -Llib -o build\game.exe -lraylib -lbox2d -lopengl32 -lgdi32 -lwinmm
+g++ !SRC_FILES! -std=c++17 -g -Isrc -Iinclude -Iinclude/raylib -Iinclude/box2d -Llib -o build\game.exe -lraylib -lbox2d -lopengl32 -lgdi32 -lwinmm
 
 if errorlevel 1 (
     echo.
