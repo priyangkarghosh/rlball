@@ -16,6 +16,18 @@ Button::~Button(){
     UnloadTexture(texture);
 }
 
+double Button::getHeight(){
+    return texture.height;
+}
+
+double Button::getWidth(){
+    return texture.width;
+}
+
+Vector2 Button::getPosition(){
+    return position;
+}
+
 void Button::Draw() {
     DrawTextureV(texture, position, WHITE);
 }

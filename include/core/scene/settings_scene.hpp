@@ -15,9 +15,15 @@ public:
     bool* getDiffStateArray();
 
 private:
+    Texture2D backgroundTexture;
+
     Button* returnMainButton;
     Button* emptyBoxButtonArray[3];
     Button* checkedBoxButton;
+
+    Button* sliderButton;
+    float sliderTotalLen;
+    float sliderCurrLen;
 
     void createDifficultyBlock();
     void createVolumeBlock();

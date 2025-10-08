@@ -5,6 +5,9 @@ class Button {
     public:
         Button(const char* imagePath, Vector2 imagePosition, float scale);
         ~Button();
+        double getHeight();
+        double getWidth();
+        Vector2 getPosition();
         void Draw();
         void setPositionAndDraw(Vector2 imagePosition);
         bool isPressed(Vector2 mousePos, bool mousePressed);

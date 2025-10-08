@@ -14,7 +14,8 @@ bool diffStateArray[3] = {0, 1, 0}; // medium difficulty by default
 SettingsScene::SettingsScene() {}
 
 SettingsScene::~SettingsScene() {
-    // delete pointer
+    // free memory
+    UnloadTexture(backgroundTexture);
     if (returnMainButton)
         delete returnMainButton;
     if (emptyBoxButtonArray[0])
@@ -25,15 +26,27 @@ SettingsScene::~SettingsScene() {
         delete emptyBoxButtonArray[2];
     if (checkedBoxButton)
         delete checkedBoxButton;
+    if (sliderButton)
+        delete sliderButton;
 }
 
 void SettingsScene::Load() {
+    // load background
+    backgroundTexture = LoadTexture("include/asset/soccer_pitch.png");
+
+    // load buttons
     returnMainButton = new Button("include/asset/back_button.png", {25, 25}, 0.075);
 
+    // load checkboxes
     float heightDiff = 100;
     for(int i=0; i < sizeof(emptyBoxButtonArray) / sizeof(emptyBoxButtonArray[0]); i++)
         emptyBoxButtonArray[i] = new Button("include/asset/checkbox_empty.png", {settingBoxWidth - 40, 270 + heightDiff * i}, 0.2);
     checkedBoxButton = new Button("include/asset/checkbox_full.png", {0, 0}, 0.2);
+
+    // // load slider assets
+    sliderButton = new Button("include/asset/slide_button.png", {screenWidth/2 + 250, 370}, 0.13);
+    sliderTotalLen = settingBoxWidth - 100 - sliderButton->getWidth();
+    sliderCurrLen = (sliderButton->getPosition().x + sliderButton->getWidth()/2) - (screenWidth/2 + 100 + sliderButton->getWidth()/2);
 }
 
 void SettingsScene::Update(float deltaTime) {
@@ -54,7 +67,12 @@ void SettingsScene::Update(float deltaTime) {
 }
 
 void SettingsScene::Draw() {
-    ClearBackground(RAYWHITE);
+    DrawTexturePro(
+        backgroundTexture,
+        { 0,0, (float)backgroundTexture.width, (float)backgroundTexture.height }, { 0, 0,(float) GetScreenWidth(), (float)GetScreenHeight() },
+        {0,0},0.0f,
+        WHITE
+   );
     
     createDifficultyBlock();
     createVolumeBlock();
@@ -82,6 +100,12 @@ void SettingsScene::createDifficultyBlock() {
 void SettingsScene::createVolumeBlock() {
     DrawRectangle(screenWidth/2 + 50, 150, settingBoxWidth, settingBoxHeight, LIGHTGRAY);
     DrawText("Volume", screenWidth/2 + 175, 180, 70, GRAY);
+
+    DrawRectangle(screenWidth/2 + 100, 370, sliderTotalLen + sliderButton->getWidth(), 50, BROWN);
+    DrawRectangle(screenWidth/2 + 100 + sliderButton->getWidth()/2, 380, sliderTotalLen, 30, DARKBROWN);
+    DrawRectangle(screenWidth/2 + 100 + sliderButton->getWidth()/2, 380, sliderCurrLen, 30, BLUE);
+
+    sliderButton->Draw();
 }
 
 bool* SettingsScene::getDiffStateArray() {
