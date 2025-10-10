@@ -4,6 +4,7 @@
 #include "core/scene/game_scene.hpp"
 #include "core/scene/menu_scene.hpp"
 #include "core/physics/world.hpp"
+#include "core/physics/arena.hpp"
 #include "core/entity/car.hpp"
 
 GameScene::GameScene() 
@@ -15,16 +16,12 @@ GameScene::GameScene()
 }
 
 GameScene::~GameScene() {
-    // Clean up agent
-    if (agent) {
-        delete agent;
-        agent = nullptr;
+    // clean up arena
+    if (arena) {
+        delete arena;
+        arena = nullptr;
     }
-    // Clean up agent car
-    if (agentCar) {
-        delete agentCar;
-        agentCar = nullptr;
-    }
+    
     // Clean up car
     if (playerCar) {
         delete playerCar;
@@ -45,12 +42,19 @@ void GameScene::Load() {
     
     // Get the Box2D world ID
     b2WorldId worldId = world->GetWorldId();
+
+    arena = new Arena(
+        this->world, 
+        world->PixelsToMeters((b2Vec2){640.0f, 360.0f}), 
+        world->PixelsToMeters((b2Vec2){760.0f, 560.0f}), 
+        world->PixelsToMeters(120.0f), 8
+    );
     
     // Initialize car properties
     carProps = CarProperties::Default();
     
-    // Create the player car at position (200, 300) pixels
-    b2Vec2 carStartPos = world->PixelsToMeters((b2Vec2){200.0f, 300.0f});
+    // Create the player car at position (400, 300) pixels
+    b2Vec2 carStartPos = world->PixelsToMeters((b2Vec2){400.0f, 300.0f});
     playerCar = new Car(worldId, &carProps, carStartPos, 0);
     
     // Create the agent car at a different start position (600, 300)
@@ -88,66 +92,7 @@ void GameScene::Load() {
     
     b2CreateCircleShape(ballBody, &shapeDef, &circle);
     
-    // Create ground/walls so objects stay in bounds
-    CreateBoundaries();
-}
-
-void GameScene::CreateBoundaries() {
-    b2WorldId worldId = world->GetWorldId();
-    
-    // Screen dimensions
-    float screenWidth = 800.0f;
-    float screenHeight = 600.0f;
-    float wallThickness = 20.0f;
-    
-    // Ground (bottom)
-    b2BodyDef groundDef = b2DefaultBodyDef();
-    groundDef.type = b2_staticBody;
-    groundDef.position = world->PixelsToMeters((b2Vec2){screenWidth/2, screenHeight - wallThickness/2});
-    b2BodyId ground = b2CreateBody(worldId, &groundDef);
-    
-    b2Polygon groundBox = b2MakeBox(
-        world->PixelsToMeters(screenWidth/2),
-        world->PixelsToMeters(wallThickness/2)
-    );
-    b2ShapeDef groundShapeDef = b2DefaultShapeDef();
-    b2CreatePolygonShape(ground, &groundShapeDef, &groundBox);
-    
-    // Ceiling (top)
-    b2BodyDef ceilingDef = b2DefaultBodyDef();
-    ceilingDef.type = b2_staticBody;
-    ceilingDef.position = world->PixelsToMeters((b2Vec2){screenWidth/2, wallThickness/2});
-    b2BodyId ceiling = b2CreateBody(worldId, &ceilingDef);
-    
-    b2Polygon ceilingBox = b2MakeBox(
-        world->PixelsToMeters(screenWidth/2),
-        world->PixelsToMeters(wallThickness/2)
-    );
-    b2CreatePolygonShape(ceiling, &groundShapeDef, &ceilingBox);
-    
-    // Left wall
-    b2BodyDef leftDef = b2DefaultBodyDef();
-    leftDef.type = b2_staticBody;
-    leftDef.position = world->PixelsToMeters((b2Vec2){wallThickness/2, screenHeight/2});
-    b2BodyId leftWall = b2CreateBody(worldId, &leftDef);
-    
-    b2Polygon leftBox = b2MakeBox(
-        world->PixelsToMeters(wallThickness/2),
-        world->PixelsToMeters(screenHeight/2)
-    );
-    b2CreatePolygonShape(leftWall, &groundShapeDef, &leftBox);
-    
-    // Right wall
-    b2BodyDef rightDef = b2DefaultBodyDef();
-    rightDef.type = b2_staticBody;
-    rightDef.position = world->PixelsToMeters((b2Vec2){screenWidth - wallThickness/2, screenHeight/2});
-    b2BodyId rightWall = b2CreateBody(worldId, &rightDef);
-    
-    b2Polygon rightBox = b2MakeBox(
-        world->PixelsToMeters(wallThickness/2),
-        world->PixelsToMeters(screenHeight/2)
-    );
-    b2CreatePolygonShape(rightWall, &groundShapeDef, &rightBox);
+    // Arena now handles boundaries, so we don't need CreateBoundaries()
 }
 
 void GameScene::Update(float deltaTime) {
@@ -211,16 +156,9 @@ void GameScene::FixedUpdate(float fixedDeltaTime) {
 void GameScene::Draw() {
     ClearBackground(DARKGRAY);
     
-    // Draw boundaries
-    float screenWidth = 800.0f;
-    float screenHeight = 600.0f;
-    float wallThickness = 20.0f;
-    
-    // Draw walls
-    DrawRectangle(0, 0, screenWidth, wallThickness, GRAY);  // Top
-    DrawRectangle(0, screenHeight - wallThickness, screenWidth, wallThickness, GRAY);  // Bottom
-    DrawRectangle(0, 0, wallThickness, screenHeight, GRAY);  // Left
-    DrawRectangle(screenWidth - wallThickness, 0, wallThickness, screenHeight, GRAY);  // Right
+    // Draw the arena with optional debug visualization
+    // Pass 50.0f as the meters-to-pixels conversion factor
+    arena->Draw(true);
     
     // Draw the ball
     b2Vec2 ballPosMeters = b2Body_GetPosition(ballBody);
@@ -244,18 +182,17 @@ void GameScene::Draw() {
     DrawText("W/S or Up/Down - Drive", 10, 35, 18, WHITE);
     DrawText("A/D or Left/Right - Steer", 10, 55, 18, WHITE);
     DrawText("Space - Boost", 10, 75, 18, WHITE);
-    DrawText("Left Shift - Handbrake/Drift", 10, 95, 18, WHITE);
     DrawText("R - Reset", 10, 115, 18, WHITE);
     
     // Draw boost meter
     float boostPercentage = playerCar->CurrentBoostPercentage();
-    DrawText("Boost:", 10, 150, 20, WHITE);
-    DrawRectangle(70, 150, boostPercentage * 2, 20, ORANGE);
-    DrawRectangleLines(70, 150, 200, 20, WHITE);
+    DrawText("Boost:", 10, 170, 20, WHITE);
+    DrawRectangle(70, 170, boostPercentage * 2, 20, ORANGE);
+    DrawRectangleLines(70, 170, 200, 20, WHITE);
     
     // Draw speed
     float speed = playerCar->Speed();
-    DrawText(TextFormat("Speed: %.1f m/s", speed), 10, 180, 18, WHITE);
+    DrawText(TextFormat("Speed: %.1f m/s", speed), 10, 200, 18, WHITE);
 }
 
 void GameScene::DrawCar() {
