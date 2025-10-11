@@ -10,19 +10,25 @@ private:
     // vars
     float targetSpeed = 0.0;
 
-    // internal methods
-    void UpdateTargetSpeed(float driveInput, bool isBoosting, CarProperties* props);
-    void UpdateTraction(CarProperties* props);
-    void UpdateDrive(float driveInput, bool isBoosting, CarProperties* props);
-
 public:
     b2BodyId bodyId;
+    bool steerable;
+
     Tire(
         const b2WorldId worldId, 
-        b2Vec2 position, float angle=0.0f,
-        float width=0.2f, float height=0.2f
+        b2Vec2 position, 
+        float angle=0.0f,
+        float width=0.2f, 
+        float height=0.2f,
+        bool steerable=false
     );
     ~Tire() { b2DestroyBody(bodyId); };
 
-    void Update(float driveInput, bool isBoosting, CarProperties* props);
+    void Update(float deltaTime, float driveInput, bool isBoosting, CarProperties* props);
+    
+    inline b2Vec2 Position() const { return b2Body_GetPosition(bodyId); }
+    inline b2Vec2 Velocity() const { return b2Body_GetLinearVelocity(bodyId); }
+    inline float Speed() const { return b2Length(b2Body_GetLinearVelocity(bodyId)); }
+    inline b2Rot Rotation() const { return b2Body_GetRotation(bodyId); }
+    inline float Angle() const { return b2Rot_GetAngle(this->Rotation()); }
 };
