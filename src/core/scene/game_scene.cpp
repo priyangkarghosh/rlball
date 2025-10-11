@@ -7,13 +7,13 @@
 #include "core/physics/arena.hpp"
 #include "core/entity/car.hpp"
 
-GameScene::GameScene() 
-    : world(nullptr), 
-      ballBody(b2_nullBodyId),
-      playerCar(nullptr) {
-    agentCar = nullptr;
-    agent = nullptr;
-}
+GameScene::GameScene() : 
+    world(nullptr), 
+    ball(nullptr),
+    playerCar(nullptr),
+    agentCar(nullptr),
+    agent(nullptr)
+{ }
 
 GameScene::~GameScene() {
     // clean up arena
@@ -21,14 +21,26 @@ GameScene::~GameScene() {
         delete arena;
         arena = nullptr;
     }
+
+    // clean up ball
+    if (ball) {
+        delete ball;
+        ball = nullptr;
+    }
     
-    // Clean up car
+    // clean up car
     if (playerCar) {
         delete playerCar;
         playerCar = nullptr;
     }
-    
-    // Clean up world (will destroy all Box2D bodies)
+
+    // clean up agent
+    if (agentCar) {
+        delete agentCar;
+        agentCar = nullptr;
+    }
+
+    // clean up world
     if (world) {
         delete world;
         world = nullptr;
@@ -65,34 +77,9 @@ void GameScene::Load() {
     agent = new Agent(agentCar);
     agent->SetActionRepeat(8);
     
-    // Create a ball that can be pushed around at screen position (400, 300) pixels
-    b2Vec2 ballPixelPosition = (b2Vec2){400.0f, 300.0f};
-    
-    // Create the ball body
-    b2BodyDef ballDef = b2DefaultBodyDef();
-    ballDef.type = b2_dynamicBody;
-    ballDef.position = world->PixelsToMeters(ballPixelPosition);
-    ballDef.linearDamping = 0.8f;  // More damping for realistic ball
-    ballDef.angularDamping = 0.5f;
-    
-    ballBody = b2CreateBody(worldId, &ballDef);
-    
-    // Create the ball shape with a radius of 25 pixels
-    float radiusPixels = 25.0f;
-    float radiusMeters = world->PixelsToMeters(radiusPixels);
-    
-    b2Circle circle;
-    circle.center = (b2Vec2){0, 0};
-    circle.radius = radiusMeters;
-    
-    b2ShapeDef shapeDef = b2DefaultShapeDef();
-    shapeDef.density = 0.5f;  // Lighter than the car
-    shapeDef.material.friction = 0.3f;
-    shapeDef.material.restitution = 0.7f;  // Bouncy ball
-    
-    b2CreateCircleShape(ballBody, &shapeDef, &circle);
-    
-    // Arena now handles boundaries, so we don't need CreateBoundaries()
+    // create theball
+    b2Vec2 ballStartPosition = world->PixelsToMeters((b2Vec2){640.0f, 360.0f});
+    ball = new Ball(world, ballStartPosition, world->PixelsToMeters(20.0f));
 }
 
 void GameScene::Update(float deltaTime) {
@@ -126,20 +113,6 @@ void GameScene::Update(float deltaTime) {
     if (agent) {
         agent->Update(deltaTime);
     }
-    
-    // Reset positions with R
-    if (IsKeyPressed(KEY_R)) {
-        // Reset car
-        b2Vec2 carResetPos = world->PixelsToMeters((b2Vec2){200.0f, 300.0f});
-        //playerCar->Reset(carResetPos, 0);
-        
-        // Reset ball
-        b2Vec2 ballResetPos = world->PixelsToMeters((b2Vec2){400.0f, 300.0f});
-        b2Rot rotation = b2Body_GetRotation(ballBody);
-        b2Body_SetTransform(ballBody, ballResetPos, rotation);
-        b2Body_SetLinearVelocity(ballBody, (b2Vec2){0, 0});
-        b2Body_SetAngularVelocity(ballBody, 0);
-    }
 }
 
 void GameScene::FixedUpdate(float fixedDeltaTime) {
@@ -158,30 +131,18 @@ void GameScene::Draw() {
     
     // Draw the arena with optional debug visualization
     // Pass 50.0f as the meters-to-pixels conversion factor
-    arena->Draw(true);
-    
-    // Draw the ball
-    b2Vec2 ballPosMeters = b2Body_GetPosition(ballBody);
-    b2Vec2 ballPosPixels = world->MetersToPixels(ballPosMeters);
-    float ballAngle = b2Rot_GetAngle(b2Body_GetRotation(ballBody));
-    
-    DrawCircle(ballPosPixels.x, ballPosPixels.y, 25, WHITE);
-    
-    // Draw a line on ball to show rotation
-    float ballLineEndX = ballPosPixels.x + cosf(ballAngle) * 20;
-    float ballLineEndY = ballPosPixels.y + sinf(ballAngle) * 20;
-    DrawLine(ballPosPixels.x, ballPosPixels.y, ballLineEndX, ballLineEndY, BLACK);
+    this->arena->Draw(true);
     
     // draw the diff cars
     this->playerCar->Draw(RED, BLACK);
     this->agentCar->Draw(GREEN, BLACK);
-    
+    this->ball->Draw(WHITE, BLACK);
+
     // Draw UI
     DrawText("Controls:", 10, 10, 20, WHITE);
     DrawText("W/S or Up/Down - Drive", 10, 35, 18, WHITE);
     DrawText("A/D or Left/Right - Steer", 10, 55, 18, WHITE);
     DrawText("Space - Boost", 10, 75, 18, WHITE);
-    DrawText("R - Reset", 10, 115, 18, WHITE);
     
     // Draw boost meter
     float boostPercentage = playerCar->CurrentBoostPercentage();

@@ -4,6 +4,7 @@
 #include "core/physics/world.hpp"
 #include "core/physics/arena.hpp"
 #include "core/entity/car.hpp"
+#include "core/entity/ball.hpp"
 #include "core/agent/agent.hpp"
 
 class GameScene : public Scene {
@@ -18,6 +19,7 @@ private:
     Car* agentCar;
     CarProperties carProps;
     Agent* agent;
+    Ball* ball;
 
 public:
     GameScene();
