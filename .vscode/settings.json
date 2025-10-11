@@ -1,8 +1,5 @@
 {
     "files.associations": {
-        "*.tcsl": "glsl",
-        "*.tlang": "glsl",
-        "*.css": "tailwindcss",
         "new": "cpp",
         "array": "cpp",
         "string_view": "cpp",
