@@ -1,252 +1,181 @@
 #include "core/physics/arena.hpp"
 #include <cmath>
-#include <assert.h>
+#include <algorithm>
 
 Arena::Arena(
     World* world, 
     b2Vec2 position, 
     b2Vec2 size, 
     float cornerRadius, 
-    int bevelSegments
+    int bevelSegments,
+    float goalWidth,
+    float goalDepth
 ) : world(world),
     worldId(world->GetWorldId()),
     position(position),
     size(size),
     cornerRadius(cornerRadius),
-    bevelSegments(bevelSegments),
-    wallThickness(0.4f),
-    wallColor(GRAY),
-    debugColor(GREEN) 
+    bevelSegments(std::max(1, bevelSegments)),
+    goalWidth(goalWidth),
+    goalDepth(goalDepth),
+    wallThickness(0.4f)
 {
-    // ensure we have at least 1 segment per corner
-    if (bevelSegments < 1) bevelSegments = 1;
     CreateBoundaries();
 }
 
 Arena::~Arena() {
-    // destroy all wall bodies
-    for (b2BodyId body : wallBodies) {
-        if (b2Body_IsValid(body)) {
-            b2DestroyBody(body);
-        }
-    }
-    wallBodies.clear();
+    for (b2BodyId body : wallBodies)
+        if (b2Body_IsValid(body)) b2DestroyBody(body);
 }
 
 void Arena::CreateBoundaries() {
-    // calculate inner bounds
-    float halfWidth = size.x * 0.5f;
-    float halfHeight = size.y * 0.5f;
-    
-    // make sure corners aren't too big
-    // -> the roundest an arena can be is a circle
-    float maxRadius = fminf(halfWidth, halfHeight);
-    if (cornerRadius > maxRadius) cornerRadius = maxRadius;
-    
-    // if the corner radius is 0, then just make it a box
-    if (cornerRadius <= 0.0f) {
-        // top wall
-        b2Vec2 topPos = {position.x, position.y - halfHeight + wallThickness/2};
-        CreateWall(topPos, {halfWidth, wallThickness/2}, 0);
-        
-        // bottom wall
-        b2Vec2 bottomPos = {position.x, position.y + halfHeight - wallThickness/2};
-        CreateWall(bottomPos, {halfWidth, wallThickness/2}, 0);
-        
-        // left wall
-        b2Vec2 leftPos = {position.x - halfWidth + wallThickness/2, position.y};
-        CreateWall(leftPos, {wallThickness/2, halfHeight}, 0);
-        
-        // right wall
-        b2Vec2 rightPos = {position.x + halfWidth - wallThickness/2, position.y};
-        CreateWall(rightPos, {wallThickness/2, halfHeight}, 0);  
-        return;
-    }
-    
-    // calculate sizes for edge walls
-    // -> they have to be shortened cause of the corners
-    float edgeWidth = halfWidth - cornerRadius;
-    assert(edgeWidth > 0);
+    float hw = size.x * 0.5f; float hh = size.y * 0.5f;
+    cornerRadius = std::min(cornerRadius, std::min(hw, hh));
+    if (cornerRadius <= 0.0f) CreateStraightWalls(hw, hh);
+    else CreateRoundedWalls(hw, hh);
+}
 
-    float edgeHeight = halfHeight - cornerRadius;
-    assert(edgeHeight > 0);
-
-    // top wall
-    b2Vec2 topPos = {position.x, position.y - halfHeight + wallThickness/2};
-    CreateWall(topPos, {edgeWidth, wallThickness/2}, 0);
-    
-    // bottom wall
-    b2Vec2 bottomPos = {position.x, position.y + halfHeight - wallThickness/2};
-    CreateWall(bottomPos, {edgeWidth, wallThickness/2}, 0);
+void Arena::CreateStraightWalls(float hw, float hh) {
+    bool hasGoals = (goalWidth > 0 && goalDepth > 0);
+    float hgw = goalWidth * 0.5f;
     
     // left wall
-    b2Vec2 leftPos = {position.x - halfWidth + wallThickness/2, position.y};
-    CreateWall(leftPos, {wallThickness/2, edgeHeight}, 0);
+    // -> split it up if goals should be included
+    if (hasGoals) {
+        float gap = hh - hgw;
+        CreateWall({position.x - hw + wallThickness/2, position.y - hh + gap/2}, {wallThickness/2, gap/2}, 0);
+        CreateWall({position.x - hw + wallThickness/2, position.y + hh - gap/2}, {wallThickness/2, gap/2}, 0);
+        CreateGoalBox({position.x - hw, position.y}, goalWidth, goalDepth, -1.0f);
+    } else CreateWall({position.x - hw + wallThickness/2, position.y}, {wallThickness/2, hh}, 0);
     
     // right wall
-    b2Vec2 rightPos = {position.x + halfWidth - wallThickness/2, position.y};
-    CreateWall(rightPos, {wallThickness/2, edgeHeight}, 0);
+    // -> split it up if goals should be included
+    if (hasGoals) {
+        float gap = hh - hgw;
+        CreateWall({position.x + hw - wallThickness/2, position.y - hh + gap/2}, {wallThickness/2, gap/2}, 0);
+        CreateWall({position.x + hw - wallThickness/2, position.y + hh - gap/2}, {wallThickness/2, gap/2}, 0);
+        CreateGoalBox({position.x + hw, position.y}, goalWidth, goalDepth, 1.0f);
+    } else CreateWall({position.x + hw - wallThickness/2, position.y}, {wallThickness/2, hh}, 0);
     
-    // top-left corner 
-    CreateCornerArc({
-        position.x - halfWidth + cornerRadius,
-        position.y - halfHeight + cornerRadius
-    }, cornerRadius, B2_PI, B2_PI * 1.5f
-    );
+    // create the top and bottom walls
+    CreateWall({position.x, position.y - hh + wallThickness/2}, {hw, wallThickness/2}, 0);
+    CreateWall({position.x, position.y + hh - wallThickness/2}, {hw, wallThickness/2}, 0);
+}
+
+void Arena::CreateRoundedWalls(float hw, float hh) {
+    // whether there should be goals extruded from the arena
+    bool extrudeGoals = (goalWidth > 0 && goalDepth > 0);
+
+    // variables
+    float ew = hw - cornerRadius; // adjusted width
+    float eh = hh - cornerRadius; // adjusted height
+    float hgw = goalWidth * 0.5f;
+
+    // left wall
+    // -> split it up if goals should be included
+    if (extrudeGoals) {
+        float gap = eh - hgw;
+        CreateWall({position.x - hw + wallThickness/2, position.y - eh + gap/2}, {wallThickness/2, gap/2}, 0);
+        CreateWall({position.x - hw + wallThickness/2, position.y + eh - gap/2}, {wallThickness/2, gap/2}, 0);
+        CreateGoalBox({position.x - hw, position.y}, goalWidth, goalDepth, -1.0f);
+    } else CreateWall({position.x - hw + wallThickness/2, position.y}, {wallThickness/2, eh}, 0);
     
-    // top-right corner
-    CreateCornerArc({
-        position.x + halfWidth - cornerRadius,
-        position.y - halfHeight + cornerRadius
-    }, cornerRadius, B2_PI * 1.5f, B2_PI * 2.0f);
+    // right wall
+    // -> split it up if goals should be included
+    if (extrudeGoals) {
+        float gap = eh - hgw;
+        CreateWall({position.x + hw - wallThickness/2, position.y - eh + gap/2}, {wallThickness/2, gap/2}, 0);
+        CreateWall({position.x + hw - wallThickness/2, position.y + eh - gap/2}, {wallThickness/2, gap/2}, 0);
+        CreateGoalBox({position.x + hw, position.y}, goalWidth, goalDepth, 1.0f);
+    } else CreateWall({position.x + hw - wallThickness/2, position.y}, {wallThickness/2, eh}, 0);
     
-    // bottom-right corner
-    CreateCornerArc({
-        position.x + halfWidth - cornerRadius,
-        position.y + halfHeight - cornerRadius
-    }, cornerRadius, 0, B2_PI * 0.5f);
+    // create the top and bottom walls
+    CreateWall({position.x, position.y - hh + wallThickness/2}, {ew, wallThickness/2}, 0);
+    CreateWall({position.x, position.y + hh - wallThickness/2}, {ew, wallThickness/2}, 0);
     
-    // bottom-left corner
-    CreateCornerArc({
-        position.x - halfWidth + cornerRadius,
-        position.y + halfHeight - cornerRadius
-    }, cornerRadius, B2_PI * 0.5f, B2_PI);
+    // create the rounded corners
+    CreateCornerArc({position.x - hw + cornerRadius, position.y - hh + cornerRadius}, cornerRadius, B2_PI, B2_PI * 1.5f);
+    CreateCornerArc({position.x + hw - cornerRadius, position.y - hh + cornerRadius}, cornerRadius, B2_PI * 1.5f, B2_PI * 2.0f);
+    CreateCornerArc({position.x + hw - cornerRadius, position.y + hh - cornerRadius}, cornerRadius, 0, B2_PI * 0.5f);
+    CreateCornerArc({position.x - hw + cornerRadius, position.y + hh - cornerRadius}, cornerRadius, B2_PI * 0.5f, B2_PI);
+}
+
+void Arena::CreateGoalBox(b2Vec2 center, float width, float depth, float dir) {
+    float hw = width * 0.5f;    
+    CreateWall({center.x + dir * depth/2, center.y - hw - wallThickness/2}, {depth/2, wallThickness/2}, 0);
+    CreateWall({center.x + dir * (depth - wallThickness/2), center.y}, {wallThickness/2, hw}, 0);
+    CreateWall({center.x + dir * depth/2, center.y + hw + wallThickness/2}, {depth/2, wallThickness/2}, 0);
 }
 
 void Arena::CreateWall(b2Vec2 pos, b2Vec2 halfSize, float angle) {
-    b2BodyDef wallDef = b2DefaultBodyDef();
-    wallDef.type = b2_staticBody;
-    wallDef.position = pos;
-    wallDef.rotation = b2MakeRot(angle);
+    b2BodyDef def = b2DefaultBodyDef();
+    def.type = b2_staticBody;
+    def.position = pos;
+    def.rotation = b2MakeRot(angle);
     
-    b2BodyId wallBody = b2CreateBody(worldId, &wallDef);
-    wallBodies.push_back(wallBody);
-    
-    b2Polygon box = b2MakeBox(halfSize.x, halfSize.y);
+    b2BodyId body = b2CreateBody(worldId, &def);
+    wallBodies.push_back(body);
     
     b2ShapeDef shapeDef = b2DefaultShapeDef();
     shapeDef.material.friction = 0.3f;
     shapeDef.material.restitution = 0.5f;
     
-    b2CreatePolygonShape(wallBody, &shapeDef, &box);
+    b2Polygon box = b2MakeBox(halfSize.x, halfSize.y);
+    b2CreatePolygonShape(body, &shapeDef, &box);
 }
 
 void Arena::CreateCornerArc(b2Vec2 center, float radius, float startAngle, float endAngle) {
-    // calculate the step size per segment
     float angleStep = (endAngle - startAngle) / bevelSegments;
-    
-    // calculate the radius at the middle of the wall
     float midRadius = radius - wallThickness / 2.0f;
+    
     for (int i = 0; i < bevelSegments; ++i) {
-        float a1 = startAngle + angleStep * i;
-        float a2 = a1 + angleStep;
-        
-        // calculate the midpoint angle for this segment
-        // -> use this to calculate segment center
-        float midAngle = (a1 + a2) * 0.5f;
+        float midAngle = startAngle + angleStep * (i + 0.5f);
         b2Vec2 segmentCenter = {
             center.x + cosf(midAngle) * midRadius,
             center.y + sinf(midAngle) * midRadius
         };
         
-        // calculate the segment length
-        float chordAngle = angleStep;
-        float segmentLength = 2.0f * midRadius * sinf(chordAngle * 0.5f);
+        float segmentLength = 2.0f * midRadius * sinf(angleStep * 0.5f);
         float segmentAngle = midAngle + B2_PI * 0.5f;
         
-        // create the wall segment
-        CreateWall(
-            segmentCenter, 
-            {segmentLength / 2.0f, wallThickness / 2.0f}, 
-            segmentAngle
-        );
+        CreateWall(segmentCenter, {segmentLength / 2.0f, wallThickness / 2.0f}, segmentAngle);
     }
 }
 
-void Arena::Draw(bool debugDraw) {
-    // convert meters to pixels for drawing using World's conversion methods
-    float halfWidthPixels = world->MetersToPixels(size.x / 2.0f);
-    float halfHeightPixels = world->MetersToPixels(size.y / 2.0f);
-    float posXPixels = world->MetersToPixels(position.x);
-    float posYPixels = world->MetersToPixels(position.y);
-    float cornerRadiusPixels = world->MetersToPixels(cornerRadius);
-    float wallThicknessPixels = world->MetersToPixels(wallThickness);
+void Arena::Draw(Color wallColour, Color outlineColour, bool debugDraw) {
+    float hwp = world->MetersToPixels(size.x * 0.5f);
+    float hhp = world->MetersToPixels(size.y * 0.5f);
+    float xp = world->MetersToPixels(position.x);
+    float yp = world->MetersToPixels(position.y);
+    float crp = world->MetersToPixels(cornerRadius);
+    float wtp = world->MetersToPixels(wallThickness);
     
-    // calculate the normalized corner radius (0 to 1)
-    float minDim = fminf(halfWidthPixels * 2, halfHeightPixels * 2);
-    float normalizedRadius = (cornerRadiusPixels * 2) / minDim;
+    // draw outer arena
+    float minDim = std::min(hwp * 2, hhp * 2);
+    float normRadius = std::clamp((crp * 2) / minDim, 0.0f, 1.0f);
+    Rectangle outer = {xp - hwp, yp - hhp, hwp * 2, hhp * 2};
+    int segments = std::clamp(bevelSegments * 4, 4, 32);
+    DrawRectangleRounded(outer, normRadius, segments, wallColour);
     
-    // clamp to valid range [0, 1]
-    if (normalizedRadius > 1.0f) normalizedRadius = 1.0f;
-    if (normalizedRadius < 0.0f) normalizedRadius = 0.0f;
-    
-    // draw the arena walls as a rounded rectangle
-    Rectangle outerRect = {
-        posXPixels - halfWidthPixels,
-        posYPixels - halfHeightPixels,
-        halfWidthPixels * 2,
-        halfHeightPixels * 2
-    };
-    
-    // draw outer rounded rectangle
-    int drawSegments = bevelSegments * 4; // total segments for all 4 corners
-    if (drawSegments < 4) drawSegments = 4;
-    if (drawSegments > 32) drawSegments = 32; // clamp for performance
-    
-    DrawRectangleRounded(outerRect, normalizedRadius, drawSegments, wallColor);
-    
-    // draw inner area
-    Rectangle innerRect = {
-        posXPixels - halfWidthPixels + wallThicknessPixels,
-        posYPixels - halfHeightPixels + wallThicknessPixels,
-        (halfWidthPixels * 2) - wallThicknessPixels * 2,
-        (halfHeightPixels * 2) - wallThicknessPixels * 2
-    };
-    
-    // calculate inner corner radius
-    float innerCornerRadiusPixels = fmaxf(0, cornerRadiusPixels - wallThicknessPixels);
-    float innerMinDim = fminf(innerRect.width, innerRect.height);
-    float innerNormalizedRadius = innerMinDim > 0 ? (innerCornerRadiusPixels * 2) / innerMinDim : 0;
-    
-    // clamp inner radius
-    if (innerNormalizedRadius > 1.0f) innerNormalizedRadius = 1.0f;
-    if (innerNormalizedRadius < 0.0f) innerNormalizedRadius = 0.0f;
-    
-    // draw inner rounded rectangle
-    DrawRectangleRounded(innerRect, innerNormalizedRadius, drawSegments, DARKGRAY);
-    
+    // debug visualization
     if (debugDraw) {
         for (b2BodyId body : wallBodies) {
             if (!b2Body_IsValid(body)) continue;
             
             b2Transform transform = b2Body_GetTransform(body);
             int shapeCount = b2Body_GetShapeCount(body);
+            b2ShapeId shapes[shapeCount];
+            b2Body_GetShapes(body, shapes, shapeCount);
             
-            if (shapeCount > 0) {
-                b2ShapeId* shapes = new b2ShapeId[shapeCount];
-                b2Body_GetShapes(body, shapes, shapeCount);
+            for (int i = 0; i < shapeCount; ++i) {
+                if (b2Shape_GetType(shapes[i]) != b2_polygonShape) continue;
                 
-                for (int i = 0; i < shapeCount; ++i) {
-                    b2ShapeType shapeType = b2Shape_GetType(shapes[i]);
-                    
-                    if (shapeType == b2_polygonShape) {
-                        b2Polygon polygon = b2Shape_GetPolygon(shapes[i]);
-                        
-                        // Transform and draw the polygon outline
-                        for (int j = 0; j < polygon.count; ++j) {
-                            int nextJ = (j + 1) % polygon.count;
-                            
-                            b2Vec2 v1 = world->MetersToPixels(b2TransformPoint(transform, polygon.vertices[j]));
-                            b2Vec2 v2 = world->MetersToPixels(b2TransformPoint(transform, polygon.vertices[nextJ]));
-                            
-                            DrawLineEx(
-                                {v1.x, v1.y}, {v2.x, v2.y}, 2.0f, debugColor
-                            );
-                        }
-                    }
+                b2Polygon poly = b2Shape_GetPolygon(shapes[i]);
+                for (int j = 0; j < poly.count; ++j) {
+                    b2Vec2 v1 = world->MetersToPixels(b2TransformPoint(transform, poly.vertices[j]));
+                    b2Vec2 v2 = world->MetersToPixels(b2TransformPoint(transform, poly.vertices[(j + 1) % poly.count]));
+                    DrawLineEx({v1.x, v1.y}, {v2.x, v2.y}, 2.0f, outlineColour);
                 }
-                
-                delete[] shapes;
             }
         }
     }

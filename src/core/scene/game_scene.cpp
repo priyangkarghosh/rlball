@@ -59,7 +59,9 @@ void GameScene::Load() {
         this->world, 
         world->PixelsToMeters((b2Vec2){640.0f, 360.0f}), 
         world->PixelsToMeters((b2Vec2){760.0f, 560.0f}), 
-        world->PixelsToMeters(120.0f), 8
+        world->PixelsToMeters(120.0f), 8, 
+        world->PixelsToMeters(160.0f), 
+        world->PixelsToMeters(100.0f)
     );
     
     // Initialize car properties
