@@ -5,7 +5,6 @@
 #include <cmath>
 
 #define EPSILON 1e-5f
-#define DRAG_COEFFICIENT -0.25f
 
 Tire::Tire(
     const b2WorldId worldId,
@@ -25,116 +24,22 @@ Tire::Tire(
     b2CreatePolygonShape(bodyId, &shapeDef, &hitbox);
 }
 
-void Tire::Update(float driveInput, bool isBoosting, CarProperties* props) {
-    this->UpdateTargetSpeed(driveInput, isBoosting, props);
-    this->UpdateTraction(props);
-    this->UpdateDrive(driveInput, isBoosting, props);
-}
-
-void Tire::UpdateTargetSpeed(float driveInput, bool isBoosting, CarProperties* props) {
-    // if no input, the car should be coming to a stop
-    if (fabs(driveInput) < EPSILON) 
-        targetSpeed = isBoosting ? 
-            props->boostingSpeedAdjustment * 0.5f : 
-            0.0f;
-
-    // if the car is driving forward, boosting adds to what its currently doing
-    else if (driveInput > 0.0) { 
-        this->targetSpeed = props->maxForwardSpeed;
-        if (isBoosting) this->targetSpeed += props->boostingSpeedAdjustment;
-    } 
-
-    // if going backwards, boosting negates the reversing
-    else {
-        this->targetSpeed = isBoosting ? 
-            props->boostingSpeedAdjustment * 0.5f : 
-            props->maxBackwardSpeed;
-    }
-}
-
-// update methods
-void Tire::UpdateTraction(CarProperties* props) {
-    // velocity calculations
-    b2Vec2 linearVelocity = b2Body_GetLinearVelocity(bodyId);
-
+void Tire::Update(float deltaTime, float driveInput, bool isBoosting, CarProperties* props) {
+    // get direction vectors
     b2Vec2 forwardNormal = b2Body_GetWorldVector(bodyId, (b2Vec2){0, 1});
-    float forwardSpeed = b2Dot(forwardNormal, linearVelocity);
-    b2Vec2 forwardVelocity = b2MulSV(forwardSpeed, forwardNormal);
-   
     b2Vec2 lateralNormal = b2Body_GetWorldVector(bodyId, (b2Vec2){1, 0});
-    float lateralSpeed = b2Dot(lateralNormal, linearVelocity);
-    b2Vec2 lateralVelocity = b2MulSV(lateralSpeed, lateralNormal);
-   
-    // calculate slip angle
-    float slipAngle = 0.0f;
-    float linearSpeed = b2Length(linearVelocity);
-    if (linearSpeed > EPSILON) {
-        b2Vec2 normalizedVelocity = b2MulSV(1.0f / linearSpeed, linearVelocity);
-        float dot = b2Dot(forwardNormal, normalizedVelocity);
-        float cross = b2Cross(forwardNormal, normalizedVelocity);
-        slipAngle = atan2f(cross, dot);
+    
+    // determine target velocity
+    float targetSpeed = 0.0f;
+    if (fabs(driveInput) > EPSILON) {
+        targetSpeed = props->maxSpeed * ((driveInput > 0.0f) ? 1.0 : -props->reverseSpeedMultiplier);
+        if (isBoosting) targetSpeed += props->boostSpeedAdjustment;
     }
     
-    // calculate traction based off of speed and target speed
-    // -> target speed should already be calculated
-    float speedRatio = 1.0f;
-    if (fabsf(this->targetSpeed) > EPSILON)
-        speedRatio = fmin(linearSpeed / fabsf(this->targetSpeed), 1.0f);
-    float slipRatio = fmin(fabsf(slipAngle) / (B2_PI * 0.25f), 1.0f);
-
-    // calculate traction multiplier
-    // -> high traction at low slip, decreasing with slip angle
-    float traction;
-    if (slipRatio < 0.1f) traction = props->defaultTraction;
-    else if (slipRatio < 0.3f) {
-        float t = (slipRatio - 0.1f) / 0.2f;
-        traction = props->defaultTraction * (1.0f - t * 0.3f);
-    } else traction = props->defaultTraction * 0.7f * (1.0f - slipRatio * 0.5f);
+    // set velocity directly in forward direction
+    b2Vec2 desiredVelocity = b2MulSV(targetSpeed, forwardNormal);
+    b2Body_SetLinearVelocity(bodyId, desiredVelocity);
     
-    // apply lateral impulse with calculated traction
-    float bodyMass = b2Body_GetMass(bodyId);
-    b2Vec2 impulse = b2MulSV(-bodyMass, lateralVelocity);
-    float impulseMagnitude = b2Length(impulse);
-    
-    // scale impulse based on traction
-    float maxLateralImpulse = traction * props->maxLateralImpulse;
-    if (impulseMagnitude > maxLateralImpulse && impulseMagnitude > EPSILON)
-        impulse = b2MulSV(maxLateralImpulse / impulseMagnitude, impulse);
-    
-    // apply the lateral impulse
-    b2Body_ApplyLinearImpulseToCenter(bodyId, impulse, true);
-   
-    // apply angular damping based off whether the tire is drifting
-    float angularDamping = props->angularDecay * props->defaultTraction;
-    b2Body_ApplyAngularImpulse(
-        bodyId,
-        angularDamping * b2Body_GetRotationalInertia(bodyId) * b2Body_GetAngularVelocity(bodyId),
-        true
-    );
-   
-    // apply drag force
-    b2Vec2 dragForce = b2MulSV(DRAG_COEFFICIENT, forwardVelocity);
-    b2Body_ApplyForceToCenter(bodyId, dragForce, true);
-}
-
-void Tire::UpdateDrive(float driveInput, bool isBoosting, CarProperties* props) {
-    // get velocity information
-    b2Vec2 linearVelocity = b2Body_GetLinearVelocity(bodyId);
-    float totalSpeed = b2Length(linearVelocity);
-
-    b2Vec2 forwardNormal = b2Body_GetWorldVector(bodyId, (b2Vec2){0, 1});
-    float forwardSpeed = b2Dot(forwardNormal, linearVelocity);
-    
-    // don't apply force if we're already close enough to desired speed
-    float speedDiff = this->targetSpeed - forwardSpeed;
-    if (fabs(speedDiff) < EPSILON) return;
-    
-    // calculate proportional force based on speed difference
-    float force = speedDiff * props->maxDriveForce / fabs(this->targetSpeed);
-    if (force > props->maxDriveForce) force = props->maxDriveForce;
-    else if (force < -props->maxDriveForce) force = -props->maxDriveForce;
-    
-    // apply the force
-    b2Vec2 forceVector = b2MulSV(force, forwardNormal);
-    b2Body_ApplyForceToCenter(bodyId, forceVector, true);
+    // kill angular velocity
+    b2Body_SetAngularVelocity(bodyId, 0.0f);
 }

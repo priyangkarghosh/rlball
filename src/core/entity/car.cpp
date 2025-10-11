@@ -7,11 +7,14 @@
 #define EPSILON 1e-5f
 
 Car::Car(
-    const b2WorldId worldId, 
+    World* world, 
     const CarProperties* props, 
     b2Vec2 position, 
     float angle
-) : worldId(worldId), props(props) {
+) : world(world),
+    worldId(world->GetWorldId()),
+    props(props) 
+{
     // create dynamic body
     b2BodyDef bodyDef = b2DefaultBodyDef();
     bodyDef.type = b2_dynamicBody;
@@ -19,10 +22,9 @@ Car::Car(
     bodyDef.rotation = b2MakeRot(angle);
     bodyId = b2CreateBody(worldId, &bodyDef);
 
-    // create car shape using vertices from CarShape
+    // create car shape using vertices from car shape
     const auto& vertices = props->shape.vertices;
     if (vertices.size() >= 3) {
-        // convert vector to array for box2d
         b2Vec2* vertexArray = new b2Vec2[vertices.size()];
         for (size_t i = 0; i < vertices.size(); ++i)
             vertexArray[i] = vertices[i];      
@@ -31,7 +33,7 @@ Car::Car(
         
         b2ShapeDef shapeDef = b2DefaultShapeDef();
         shapeDef.density = props->density;
-        shapeDef.material.friction = props->friction;
+        shapeDef.material.friction = 0.0f;
         shapeDef.material.restitution = props->restitution;
         b2CreatePolygonShape(bodyId, &shapeDef, &hitbox);
         delete[] vertexArray;
@@ -43,12 +45,9 @@ Car::Car(
     
     for (size_t i = 0; i < tirePositions.size(); ++i) {
         const auto& tirePos = tirePositions[i];
-    
-        // convert tire position to world space
         b2Vec2 worldTirePos = b2Body_GetWorldPoint(bodyId, tirePos);
         float worldAngle = b2Rot_GetAngle(b2Body_GetRotation(bodyId));
     
-        // create tire using dimensions from CarProperties
         auto tire = std::make_unique<Tire>(worldId, worldTirePos, worldAngle,
                                         props->tireWidth, props->tireHeight);
     
@@ -57,24 +56,14 @@ Car::Car(
         jointDef.bodyIdB = tire->bodyId;
         jointDef.localAnchorA = tirePos;
         jointDef.localAnchorB = {0, 0};
+        jointDef.enableLimit = true;
         
-        // only front wheels (first 2) should be steerable
         if (i < 2) {
-            // front wheels
-            jointDef.enableLimit = true;
-            jointDef.lowerAngle = -props->maxSteerAngle;
-            jointDef.upperAngle = props->maxSteerAngle;
-            
-            // enable motor for steering control
-            jointDef.enableMotor = true;
-            jointDef.maxMotorTorque = props->steerTorque;
-            jointDef.motorSpeed = 0.0f; 
+            jointDef.lowerAngle = -props->maxSteerAngle * DEG2RAD;
+            jointDef.upperAngle = props->maxSteerAngle * DEG2RAD;
         } else {
-            // rear wheels
-            jointDef.enableLimit = true;
             jointDef.lowerAngle = 0.0f;
             jointDef.upperAngle = 0.0f;
-            jointDef.enableMotor = false;
         }
         
         b2JointId jointId = b2CreateRevoluteJoint(worldId, &jointDef);
@@ -82,81 +71,37 @@ Car::Car(
         tires.push_back(std::move(tire));
     }
 
-    // initialize state
-    currentTraction = props->defaultTraction;
     currentBoost = props->maxBoostAmount;
 }
 
 Car::~Car() {
-    // clean up joints
-    for (auto jointId : tireJoints) {
+    for (auto jointId : tireJoints)
         if (b2Joint_IsValid(jointId)) b2DestroyJoint(jointId);
-    }
-    
-    // destroy car body
     if (b2Body_IsValid(bodyId)) b2DestroyBody(bodyId);
 }
 
 void Car::Update(float deltaTime) {
-    // update steering for front wheels
-    UpdateSteering();
+    // update steering instantly
+    UpdateSteering(deltaTime);
 
     // update all tires
     for (auto& tire : tires) {
         tire->Update(
+            deltaTime,
             this->driveInput, 
             this->isBoosting, 
             const_cast<CarProperties*>(props)
         );
     }
 
-    // apply car-level physics
     ApplyBoost(deltaTime);
 }
 
-#define DEG2RAD (B2_PI / 180.0f)
-void Car::UpdateSteering() {
-    // base steering parametres
-    float lockAngle = props->maxSteerAngle * DEG2RAD;
-    float steerSpeed = 10.0f;
-    float maxMotorSpeed = 50.0f;
-    float motorTorque = props->steerTorque;
-
-    // velocity calculations
-    b2Vec2 linearVelocity = b2Body_GetLinearVelocity(bodyId);
-    float speed = b2Length(linearVelocity);
-
-    b2Vec2 forwardNormal = b2Body_GetWorldVector(bodyId, (b2Vec2){0, 1});
-    float forwardSpeed = b2Dot(forwardNormal, linearVelocity);
-
-    b2Vec2 lateralNormal = b2Body_GetWorldVector(bodyId, (b2Vec2){1, 0});
-    float lateralSpeed = b2Dot(lateralNormal, linearVelocity);
-
-    // desired steering angle
-    float desiredAngle = (fabs(steerInput) > 0.01f) ? steerInput * lockAngle : 0.0f;
-
-    // steering reduction
-    float speedThreshold = props->maxForwardSpeed * 0.8f;
-    if (speed > speedThreshold) desiredAngle *= b2ClampFloat(props->highSpeedSteerReduction, 0.3f, 1.0f);
-
-    // apply steering to front tires
-    for (size_t i = 0; i < 2 && i < tireJoints.size(); ++i) {
-        float currentAngle = b2RevoluteJoint_GetAngle(tireJoints[i]);
-        float angleDiff = desiredAngle - currentAngle;
-
-        // normalize difference
-        while (angleDiff >  B2_PI) angleDiff -= 2.0f * B2_PI;
-        while (angleDiff < -B2_PI) angleDiff += 2.0f * B2_PI;
-
-        float motorSpeed = b2ClampFloat(angleDiff * steerSpeed, -maxMotorSpeed, maxMotorSpeed);
-
-        b2RevoluteJoint_EnableMotor(tireJoints[i], true);
-        b2RevoluteJoint_SetMotorSpeed(tireJoints[i], motorSpeed);
-        b2RevoluteJoint_SetMaxMotorTorque(tireJoints[i], motorTorque);
-
-        b2RevoluteJoint_EnableLimit(tireJoints[i], true);
-        b2RevoluteJoint_SetLimits(tireJoints[i], -lockAngle, lockAngle);
-    }
+void Car::UpdateSteering(float deltaTime) {
+    // calculate steering angle and apply to front tires
+    float desiredAngle = steerInput * props->maxSteerAngle * DEG2RAD;
+    for (size_t i = 0; i < 2 && i < tireJoints.size(); ++i)
+        b2RevoluteJoint_SetLimits(tireJoints[i], desiredAngle, desiredAngle);
 }
 
 void Car::ApplyBoost(float deltaTime) {
@@ -166,6 +111,67 @@ void Car::ApplyBoost(float deltaTime) {
     }
 
     currentBoost -= props->boostConsumptionRate * deltaTime;
-    currentBoost  = std::max(0.0f, currentBoost);
+    currentBoost = std::max(0.0f, currentBoost);
     isBoosting = (currentBoost > 0.0f);
+}
+
+void Car::Draw(Color bodyColor, Color tireColor) {
+    b2Vec2 carPosMeters = this->Position();
+    b2Vec2 carPosPixels = world->MetersToPixels(carPosMeters);
+    float carAngle = this->Angle();
+    
+    // draw car body
+    const auto& vertices = props->shape.vertices;
+    if (vertices.size() >= 3) {
+        Vector2* screenVertices = new Vector2[vertices.size()];
+        
+        for (size_t i = 0; i < vertices.size(); ++i) {
+            // rotate vertices
+            float rotatedX = vertices[i].x * cosf(carAngle) - vertices[i].y * sinf(carAngle);
+            float rotatedY = vertices[i].x * sinf(carAngle) + vertices[i].y * cosf(carAngle);
+            
+            // convert to pixels and offset vertices based off positions
+            screenVertices[i].x = carPosPixels.x + world->MetersToPixels(rotatedX);
+            screenVertices[i].y = carPosPixels.y + world->MetersToPixels(rotatedY);
+        }
+        
+        // draw the car shape as a polygon outline
+        for (size_t i = 0; i < vertices.size(); ++i) {
+            size_t nextIndex = (i + 1) % vertices.size();
+            DrawLineV(screenVertices[i], screenVertices[nextIndex], bodyColor);
+        }
+        
+        delete[] screenVertices;
+    }
+    
+    // draw tires with proper rotation
+    const auto& tirePositions = props->shape.tirePositions;
+    
+    for (size_t i = 0; i < tires.size() && i < tirePositions.size(); ++i) {
+        // get tire position in world space
+        float rotatedX = tirePositions[i].x * cosf(carAngle) - tirePositions[i].y * sinf(carAngle);
+        float rotatedY = tirePositions[i].x * sinf(carAngle) + tirePositions[i].y * cosf(carAngle);
+        
+        Vector2 tireScreenPos = {
+            carPosPixels.x + world->MetersToPixels(rotatedX),
+            carPosPixels.y + world->MetersToPixels(rotatedY)
+        };
+        
+        // calculate tire rotation
+        float tireAngle = carAngle + b2RevoluteJoint_GetAngle(tireJoints[i]);
+        
+        // draw tire as a small rectangle
+        float tireWidthPixels = world->MetersToPixels(props->tireWidth);
+        float tireHeightPixels = world->MetersToPixels(props->tireHeight);
+        
+        Rectangle tireRect = {
+            tireScreenPos.x, 
+            tireScreenPos.y, 
+            tireWidthPixels, 
+            tireHeightPixels
+        };
+        Vector2 tireOrigin = {tireWidthPixels / 2, tireHeightPixels / 2};
+        
+        DrawRectanglePro(tireRect, tireOrigin, tireAngle * RAD2DEG, tireColor);
+    }
 }

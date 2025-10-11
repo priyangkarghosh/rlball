@@ -18,10 +18,6 @@ private:
     Car* agentCar;
     CarProperties carProps;
     Agent* agent;
-    
-    // helper methods
-    void DrawCar();
-    void DrawAgentCar();
 
 public:
     GameScene();

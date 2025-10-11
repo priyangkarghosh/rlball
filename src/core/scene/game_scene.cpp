@@ -55,11 +55,11 @@ void GameScene::Load() {
     
     // Create the player car at position (400, 300) pixels
     b2Vec2 carStartPos = world->PixelsToMeters((b2Vec2){400.0f, 300.0f});
-    playerCar = new Car(worldId, &carProps, carStartPos, 0);
+    playerCar = new Car(world, &carProps, carStartPos, 0);
     
     // Create the agent car at a different start position (600, 300)
     b2Vec2 agentCarStartPos = world->PixelsToMeters((b2Vec2){600.0f, 300.0f});
-    agentCar = new Car(worldId, &carProps, agentCarStartPos, 0);
+    agentCar = new Car(world, &carProps, agentCarStartPos, 0);
     
     // Create the RL agent to control the agent car
     agent = new Agent(agentCar);
@@ -172,10 +172,9 @@ void GameScene::Draw() {
     float ballLineEndY = ballPosPixels.y + sinf(ballAngle) * 20;
     DrawLine(ballPosPixels.x, ballPosPixels.y, ballLineEndX, ballLineEndY, BLACK);
     
-    // Draw the car using the new shape system
-    DrawCar();
-    // Draw agent car
-    DrawAgentCar();
+    // draw the diff cars
+    this->playerCar->Draw(RED, BLACK);
+    this->agentCar->Draw(GREEN, BLACK);
     
     // Draw UI
     DrawText("Controls:", 10, 10, 20, WHITE);
@@ -193,109 +192,4 @@ void GameScene::Draw() {
     // Draw speed
     float speed = playerCar->Speed();
     DrawText(TextFormat("Speed: %.1f m/s", speed), 10, 200, 18, WHITE);
-}
-
-void GameScene::DrawCar() {
-    b2Vec2 carPosMeters = playerCar->Position();
-    b2Vec2 carPosPixels = world->MetersToPixels(carPosMeters);
-    float carAngle = playerCar->Angle();
-    
-    // Car color changes when boosting
-    Color carColor = playerCar->IsBoosting() ? SKYBLUE : BLUE;
-    
-    // Draw car body using vertices from CarShape
-    const auto& vertices = carProps.shape.vertices;
-    if (vertices.size() >= 3) {
-        // Convert car shape vertices to screen coordinates
-        Vector2* screenVertices = new Vector2[vertices.size()];
-        
-        for (size_t i = 0; i < vertices.size(); ++i) {
-            // Rotate vertex by car angle
-            float rotatedX = vertices[i].x * cosf(carAngle) - vertices[i].y * sinf(carAngle);
-            float rotatedY = vertices[i].x * sinf(carAngle) + vertices[i].y * cosf(carAngle);
-            
-            // Convert to pixels and offset by car position
-            screenVertices[i].x = carPosPixels.x + world->MetersToPixels(rotatedX);
-            screenVertices[i].y = carPosPixels.y + world->MetersToPixels(rotatedY);
-        }
-        
-        // Draw the car shape as a polygon
-        // Note: Raylib doesn't have a direct polygon fill function, so we'll draw it as lines
-        for (size_t i = 0; i < vertices.size(); ++i) {
-            size_t nextIndex = (i + 1) % vertices.size();
-            DrawLineV(screenVertices[i], screenVertices[nextIndex], carColor);
-        }
-        delete[] screenVertices;
-    }
-    
-    // Draw tires
-    const auto& tires = playerCar->GetTires();
-    const auto& tirePositions = carProps.shape.tirePositions;
-    
-    for (size_t i = 0; i < tires.size() && i < tirePositions.size(); ++i) {
-        // Get tire position in world space
-        float rotatedX = tirePositions[i].x * cosf(carAngle) - tirePositions[i].y * sinf(carAngle);
-        float rotatedY = tirePositions[i].x * sinf(carAngle) + tirePositions[i].y * cosf(carAngle);
-        
-        Vector2 tireScreenPos = {
-            carPosPixels.x + world->MetersToPixels(rotatedX),
-            carPosPixels.y + world->MetersToPixels(rotatedY)
-        };
-        
-        // Draw tire as a small rectangle
-        float tireWidthPixels = world->MetersToPixels(carProps.tireWidth);
-        float tireHeightPixels = world->MetersToPixels(carProps.tireHeight);
-        
-        Rectangle tireRect = {
-            tireScreenPos.x, 
-            tireScreenPos.y, 
-            tireWidthPixels, 
-            tireHeightPixels
-        };
-        Vector2 tireOrigin = {tireWidthPixels/2, tireHeightPixels/2};
-        
-        DrawRectanglePro(tireRect, tireOrigin, carAngle * RAD2DEG, DARKBROWN);
-    }
-}
-
-void GameScene::DrawAgentCar() {
-    if (!agentCar) return;
-    b2Vec2 carPosMeters = agentCar->Position();
-    b2Vec2 carPosPixels = world->MetersToPixels(carPosMeters);
-    float carAngle = agentCar->Angle();
-    
-    // Distinct color for agent car
-    Color carColor = RED;
-    
-    const auto& vertices = carProps.shape.vertices;
-    if (vertices.size() >= 3) {
-        Vector2* screenVertices = new Vector2[vertices.size()];
-        for (size_t i = 0; i < vertices.size(); ++i) {
-            float rotatedX = vertices[i].x * cosf(carAngle) - vertices[i].y * sinf(carAngle);
-            float rotatedY = vertices[i].x * sinf(carAngle) + vertices[i].y * cosf(carAngle);
-            screenVertices[i].x = carPosPixels.x + world->MetersToPixels(rotatedX);
-            screenVertices[i].y = carPosPixels.y + world->MetersToPixels(rotatedY);
-        }
-        for (size_t i = 0; i < vertices.size(); ++i) {
-            size_t nextIndex = (i + 1) % vertices.size();
-            DrawLineV(screenVertices[i], screenVertices[nextIndex], carColor);
-        }
-        delete[] screenVertices;
-    }
-    
-    const auto& tires = agentCar->GetTires();
-    const auto& tirePositions = carProps.shape.tirePositions;
-    for (size_t i = 0; i < tires.size() && i < tirePositions.size(); ++i) {
-        float rotatedX = tirePositions[i].x * cosf(carAngle) - tirePositions[i].y * sinf(carAngle);
-        float rotatedY = tirePositions[i].x * sinf(carAngle) + tirePositions[i].y * cosf(carAngle);
-        Vector2 tireScreenPos = {
-            carPosPixels.x + world->MetersToPixels(rotatedX),
-            carPosPixels.y + world->MetersToPixels(rotatedY)
-        };
-        float tireWidthPixels = world->MetersToPixels(carProps.tireWidth);
-        float tireHeightPixels = world->MetersToPixels(carProps.tireHeight);
-        Rectangle tireRect = {tireScreenPos.x, tireScreenPos.y, tireWidthPixels, tireHeightPixels};
-        Vector2 tireOrigin = {tireWidthPixels/2, tireHeightPixels/2};
-        DrawRectanglePro(tireRect, tireOrigin, carAngle * RAD2DEG, MAROON);
-    }
 }

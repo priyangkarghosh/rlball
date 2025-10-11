@@ -24,45 +24,28 @@ struct CarShape {
     }
 };
 
-// PROPERTIES SHOULD ALL BE IN B2D UNITS
 struct CarProperties {
-    // acceleration + deceleration
-    float maxForwardSpeed = 4.0f;
-    float maxBackwardSpeed = -3.0f;
-    float boostingSpeedAdjustment = 7.0f;
-
-    float maxDriveForce = 8.0f;
-    float maintenanceThrustMultiplier = 0.3f;
+    // speed
+    float maxSpeed = 5.0f;
+    float reverseSpeedMultiplier = 0.5f;
+    float boostSpeedAdjustment = 5.0f;
    
-    // boost properties
-    float boostMaxSpeed = 9.0f;
+    // boost
     float maxBoostAmount = 100.0f;
     float boostConsumptionRate = 20.0f;
    
-    // steering
-    float maxSteerAngle = 70.0f;
-    float steerTorque = 1000.0f;
-    float steerSpeed = 8.0f;
-    float highSpeedSteerReduction = 0.7f;
+    // steering (degrees)
+    float maxSteerAngle = 35.0f;
    
-    // physics properties
+    // physics
     float density = 1.0f;
-    float friction = 0.05f;
-    float restitution = 0.2f;
+    float restitution = 0.1f;
    
-    // traction
-    float angularDecay = -0.25f;
-    float maxLateralImpulse = 3.0f;
-    float defaultTraction = 0.98f;
-   
-    // car shape and tire positions
+    // shape
     CarShape shape = CarShape::Default();
-   
-    // tire dimensions
     float tireWidth = 0.1f;
     float tireHeight = 0.15f;
-   
-    // presets
+
     static CarProperties Default() {
         return CarProperties{};
     }

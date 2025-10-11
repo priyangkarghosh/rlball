@@ -6,7 +6,6 @@
 
 class Arena {
 public:
-    // constructor now takes a world pointer instead of worldId
     Arena(World* world, b2Vec2 position, b2Vec2 size, float cornerRadius = 0.5f, int bevelSegments = 8);
     ~Arena();
     

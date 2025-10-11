@@ -10,11 +10,6 @@ private:
     // vars
     float targetSpeed = 0.0;
 
-    // internal methods
-    void UpdateTargetSpeed(float driveInput, bool isBoosting, CarProperties* props);
-    void UpdateTraction(CarProperties* props);
-    void UpdateDrive(float driveInput, bool isBoosting, CarProperties* props);
-
 public:
     b2BodyId bodyId;
     Tire(
@@ -24,5 +19,5 @@ public:
     );
     ~Tire() { b2DestroyBody(bodyId); };
 
-    void Update(float driveInput, bool isBoosting, CarProperties* props);
+    void Update(float deltaTime, float driveInput, bool isBoosting, CarProperties* props);
 };
