@@ -131,9 +131,8 @@ void GameScene::FixedUpdate(float fixedDeltaTime) {
 void GameScene::Draw() {
     ClearBackground(DARKGRAY);
     
-    // Draw the arena with optional debug visualization
-    // Pass 50.0f as the meters-to-pixels conversion factor
-    this->arena->Draw(true);
+    // draw the arena
+    this->arena->Draw(GRAY, GREEN, true);
     
     // draw the diff cars
     this->playerCar->Draw(RED, BLACK);

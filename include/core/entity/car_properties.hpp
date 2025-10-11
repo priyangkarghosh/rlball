@@ -2,9 +2,14 @@
 #include <vector>
 #include "box2d/box2d.h"
 
+struct TireConfig {
+    b2Vec2 position;
+    bool steerable;
+};
+
 struct CarShape {
     std::vector<b2Vec2> vertices;
-    std::vector<b2Vec2> tirePositions;
+    std::vector<TireConfig> tireConfigs;
    
     static CarShape Default() {
         return CarShape{
@@ -14,11 +19,12 @@ struct CarShape {
                 { 0.2f, -0.5f},  // rear right
                 {-0.2f, -0.5f},  // rear left
             },
-            .tirePositions = {
-                {-0.25f,  0.3f},  // front left
-                { 0.25f,  0.3f},  // front right
-                {-0.3f, -0.4f},  // rear left
-                { 0.3f, -0.4f},  // rear right
+            
+            .tireConfigs = {
+                {{-0.25f,  0.3f}, true},  // front left
+                {{0.25f,  0.3f}, true},  // front right
+                {{-0.3f, -0.4f}, false},  // rear left
+                {{0.3f, -0.4f}, false}  // rear right
             }
         };
     }

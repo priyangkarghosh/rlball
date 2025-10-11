@@ -32,6 +32,6 @@ public:
     inline b2Rot Rotation() const { return b2Body_GetRotation(bodyId); }
     inline float Angle() const { return b2Rot_GetAngle(this->Rotation()); }
     
-    // Drawing
-    void Draw(Color ballColor = WHITE, Color lineColor = BLACK);
+    // drawing
+    void Draw(Color ballColour = WHITE, Color lineColour = BLACK);
 };

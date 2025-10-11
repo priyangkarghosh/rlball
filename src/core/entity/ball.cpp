@@ -38,16 +38,16 @@ Ball::~Ball() {
     if (b2Body_IsValid(bodyId)) b2DestroyBody(bodyId);
 }
 
-void Ball::Draw(Color ballColor, Color lineColor) {
+void Ball::Draw(Color ballColour, Color lineColour) {
     b2Vec2 posPixels = world->MetersToPixels(this->Position());
     float angle = this->Angle();
     
     // draw the ball
-    DrawCircle(posPixels.x, posPixels.y, pixelRadius, ballColor);
+    DrawCircle(posPixels.x, posPixels.y, pixelRadius, ballColour);
     
     // draw a line to show rotation
     float lineLength = pixelRadius * 0.8f;
     float lineEndX = posPixels.x + cosf(angle) * lineLength;
     float lineEndY = posPixels.y + sinf(angle) * lineLength;
-    DrawLine(posPixels.x, posPixels.y, lineEndX, lineEndY, lineColor);
+    DrawLine(posPixels.x, posPixels.y, lineEndX, lineEndY, lineColour);
 }

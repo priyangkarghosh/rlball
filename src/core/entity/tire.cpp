@@ -8,9 +8,14 @@
 
 Tire::Tire(
     const b2WorldId worldId,
-    b2Vec2 position, float angle,
-    float width, float height
-) : worldId(worldId) {
+    b2Vec2 position, 
+    float angle,
+    float width, 
+    float height,
+    bool steerable
+) : worldId(worldId),
+    steerable(steerable)
+{
     // create dynamic body
     b2BodyDef bodyDef = b2DefaultBodyDef();
     bodyDef.type = b2_dynamicBody;

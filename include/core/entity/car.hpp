@@ -32,7 +32,6 @@ private:
     bool boostActive = false;
     
     // internal update methods
-    void UpdateSteering(float deltaTime);
     void ApplyBoost(float deltaTime);
 
 public:
@@ -45,7 +44,7 @@ public:
     ~Car();
     
     void Update(float deltaTime);
-    void Draw(Color bodyColor, Color tireColor);
+    void Draw(Color bodyColour, Color tireColour);
     
     // input setters
     inline void SetDriving(float input) { driveInput = input; }

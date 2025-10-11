@@ -1,5 +1,13 @@
 {
     "files.associations": {
-        "new": "cpp"
+        "*.tcsl": "glsl",
+        "*.tlang": "glsl",
+        "*.css": "tailwindcss",
+        "new": "cpp",
+        "array": "cpp",
+        "string_view": "cpp",
+        "initializer_list": "cpp",
+        "ranges": "cpp",
+        "span": "cpp"
     }
 }
