@@ -1,6 +1,6 @@
-#include "agent.hpp"
 #include <random>
 #include <algorithm>
+#include "core/agent/agent.hpp"
 
 struct Agent::RNGState {
 	std::mt19937 engine;

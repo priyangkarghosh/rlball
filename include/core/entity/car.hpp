@@ -1,17 +1,20 @@
 #pragma once
 #include "box2d/box2d.h"
+#include "raylib/raylib.h"
 #include "core/entity/car_properties.hpp"
 #include "core/entity/tire.hpp"
+#include "core/physics/world.hpp"
 #include <vector>
 #include <memory>
 
 class Car {
 private:
-    // physics bodies
-    b2BodyId bodyId;
+    // world reference
+    World* world;
     const b2WorldId worldId;
-    
+
     // car properties
+    b2BodyId bodyId;
     const CarProperties* props;
    
     // tire system
@@ -29,12 +32,11 @@ private:
     bool boostActive = false;
     
     // internal update methods
-    void UpdateSteering();
     void ApplyBoost(float deltaTime);
 
 public:
     Car(
-        const b2WorldId worldId,
+        World* world,
         const CarProperties* props,
         b2Vec2 position,
         float angle = 0.0f
@@ -42,6 +44,7 @@ public:
     ~Car();
     
     void Update(float deltaTime);
+    void Draw(Color bodyColour, Color tireColour);
     
     // input setters
     inline void SetDriving(float input) { driveInput = input; }

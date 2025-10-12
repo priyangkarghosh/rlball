@@ -24,7 +24,7 @@ b2WorldId World::GetWorldId() {
     return this->worldId;
 }
 
-// Conversion methods - Pixels to Box2D meters
+// conversion methods
 float World::PixelsToMeters(float pixels) const {
     return pixels / pixelsPerMeter;
 }
@@ -43,7 +43,6 @@ b2Vec2 World::PixelsToMeters(float x, float y) const {
     };
 }
 
-// conversion methods
 float World::MetersToPixels(float meters) const {
     return meters * pixelsPerMeter;
 }
