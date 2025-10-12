@@ -4,9 +4,10 @@
 class Button {
     public:
         Button(const char* imagePath, Vector2 imagePosition, float scale);
+        Button(const char* imagePath, Vector2 imagePosition, Vector2 imageSize);
         ~Button();
-        double getHeight();
-        double getWidth();
+        float getWidth();
+        float getHeight();
         Vector2 getPosition();
         void Draw();
         void setPositionAndDraw(Vector2 imagePosition);

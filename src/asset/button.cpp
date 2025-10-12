@@ -12,16 +12,28 @@ Button::Button(const char *imagePath, Vector2 imagePosition, float scale) {
     position = imagePosition;
 }
 
+Button::Button(const char* imagePath, Vector2 imagePosition, Vector2 imageSize) {
+    Image image = LoadImage(imagePath);
+
+    int imageWidth = imageSize.x;
+    int imageHeight = imageSize.y;
+
+    ImageResize(&image, imageWidth, imageHeight);
+    texture = LoadTextureFromImage(image);
+    UnloadImage(image);
+    position = imagePosition;
+}
+
 Button::~Button(){
     UnloadTexture(texture);
 }
 
-double Button::getHeight(){
-    return texture.height;
+float Button::getWidth(){
+    return texture.width;
 }
 
-double Button::getWidth(){
-    return texture.width;
+float Button::getHeight(){
+    return texture.height;
 }
 
 Vector2 Button::getPosition(){
