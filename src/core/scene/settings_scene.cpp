@@ -9,7 +9,7 @@ const int settingBoxWidth = screenWidth/2 - 150;
 const int settingBoxHeight = screenHeight - 300;
 
 // difficulty button array, 0 = unchecked, 1 = checked
-bool diffStateArray[3] = {0, 1, 0}; // medium difficulty by default
+bool SettingsScene::diffStateArray[3]; // medium difficulty by default
 
 SettingsScene::SettingsScene() {}
 
@@ -47,6 +47,9 @@ void SettingsScene::Load() {
 
     // load slider assets
     volumeBar = new SlideBar({screenWidth/2 + 100 + 15, 380}, {settingBoxWidth - 100 - 30, 30});
+
+    // initialize array if needed
+    static bool diffStateArray = SettingsScene::getDiffStateArray();
 }
 
 void SettingsScene::Update(float deltaTime) {
@@ -103,13 +106,13 @@ void SettingsScene::Draw() {
 }
 
 void SettingsScene::createDifficultyBlock() {
-    DrawText("Difficulty", 180, 180, 70, GRAY);
+    DrawText("Difficulty", 180, 180, 70, YELLOW);
 
     float heightDiff = 100;
 
-    DrawText("Easy", 180, 270, 50, GRAY);
-    DrawText("Medium", 180, 270 + heightDiff, 50, GRAY);
-    DrawText("Hard", 180, 270 + heightDiff*2, 50, GRAY);
+    DrawText("Easy", 180, 270, 50, YELLOW);
+    DrawText("Medium", 180, 270 + heightDiff, 50, YELLOW);
+    DrawText("Hard", 180, 270 + heightDiff*2, 50, YELLOW);
 
     for(int i=0; i < sizeof(emptyBoxButtonArray) / sizeof(emptyBoxButtonArray[0]); i++)
         if (diffStateArray[i]) // found checked box
@@ -119,11 +122,18 @@ void SettingsScene::createDifficultyBlock() {
 
 
 void SettingsScene::createVolumeBlock() {
-    DrawText("Volume", screenWidth/2 + 175, 180, 70, GRAY);
+    DrawText("Volume", screenWidth/2 + 175, 180, 70, YELLOW);
 
     volumeBar->Draw();
 }
 
 bool* SettingsScene::getDiffStateArray() {
-    return diffStateArray;
+    // check if array is uninitialized
+    if (SettingsScene::diffStateArray[0] == 0 && SettingsScene::diffStateArray[1] == 0 && SettingsScene::diffStateArray[2] == 0) {
+        SettingsScene::diffStateArray[0] = 0;
+        SettingsScene::diffStateArray[1] = 1; // medium difficulty by default
+        SettingsScene::diffStateArray[2] = 0;
+    }
+    return SettingsScene::diffStateArray;
 }
+

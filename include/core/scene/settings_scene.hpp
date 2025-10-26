@@ -13,7 +13,7 @@ public:
     void Update(float deltaTime) override;
     void Draw() override;
 
-    bool* getDiffStateArray();
+    static bool* getDiffStateArray();
 
 private:
     Texture2D backgroundTexture;
@@ -22,6 +22,8 @@ private:
     Button* returnMainButton;
     Button* emptyBoxButtonArray[3];
     Button* checkedBoxButton;
+
+    static bool diffStateArray[3];
 
     SlideBar* volumeBar;
 
