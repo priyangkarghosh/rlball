@@ -21,6 +21,18 @@ private:
     Agent* agent;
     Ball* ball;
 
+    b2Vec2 arenaPosPixels;
+    b2Vec2 arenaSizePixels;
+    float goalWidthPixels;
+    float goalDepthPixels;
+
+    // game stats
+    int leftScore =  0;
+    int rightScore = 0;
+    int timer = 300;
+
+    void ResetPositions();
+
 public:
     GameScene();
     ~GameScene();
