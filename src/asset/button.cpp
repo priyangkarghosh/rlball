@@ -32,6 +32,16 @@ void Button::Draw() {
     DrawTextureV(texture, position, WHITE);
 }
 
+void Button::Draw(Vector2 mousePos) {
+    if (!Hovered(mousePos)){
+        DrawTextureV(texture, position, WHITE);
+        return;
+    } else {
+         Color shade = Color{180, 180, 180, 255};
+        DrawTextureV(texture, position, shade);
+    };
+}
+
 void Button::setPositionAndDraw(Vector2 imagePosition) {
     position = imagePosition;
     DrawTextureV(texture, position, WHITE);

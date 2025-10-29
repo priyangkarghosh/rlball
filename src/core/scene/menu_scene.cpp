@@ -9,6 +9,9 @@ MenuScene::~MenuScene() {
     // Free the memory
     UnloadTexture(backgroundTexture);
     UnloadTexture(LogoTexture);
+    UnloadTexture(play_button_temp);
+    UnloadTexture(settings_button_temp);
+    UnloadTexture(exit_button_temp);
     if (PlayButton)
         delete PlayButton;
     if (SettingsButton)
@@ -23,9 +26,9 @@ void MenuScene::Load() {
     LogoTexture = LoadTexture("include/asset/RL_BALL_LOGO.png");
 
     //Load temporary buttons to get measurements
-    Texture2D play_button_temp = LoadTexture("include/asset/Play_button.png");
-    Texture2D settings_button_temp = LoadTexture("include/asset/Setting_button.png");
-    Texture2D exit_button_temp = LoadTexture("include/asset/Exit_button.png");
+    play_button_temp = LoadTexture("include/asset/Play_button.png");
+    settings_button_temp = LoadTexture("include/asset/Setting_button.png");
+    exit_button_temp = LoadTexture("include/asset/Exit_button.png");
 
     //Get button widths
     int play_button_width = play_button_temp.width;
@@ -62,6 +65,8 @@ void MenuScene::Update(float deltaTime) {
         SetMouseCursor(MOUSE_CURSOR_POINTING_HAND);
     }
 
+    
+
     if (PlayButton->isPressed(mousePoint, mouse)) {
         LoadScene(new GameScene());
     }
@@ -92,8 +97,7 @@ void MenuScene::Draw() {
 
 
     // Draw buttons
-    PlayButton->Draw();
-    SettingsButton->Draw();
-    QuitButton->Draw();
+    PlayButton->Draw(GetMousePosition());
+    SettingsButton->Draw(GetMousePosition());
+    QuitButton->Draw(GetMousePosition());
 }
-
