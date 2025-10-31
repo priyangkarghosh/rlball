@@ -150,30 +150,6 @@ void Arena::Draw(Color wallColour, Color outlineColour, bool debugDraw) {
     float crp = world->MetersToPixels(cornerRadius);
     float wtp = world->MetersToPixels(wallThickness);
     
-    // draw goal backgrounds if goals exist
-    // if (goalWidth > 0 && goalDepth > 0) {
-    //     float hgw = world->MetersToPixels(goalWidth * 0.5f);
-    //     float gdp = world->MetersToPixels(goalDepth);
-
-    //     // left goal (red)
-    //     DrawRectangle(
-    //         xp - hwp - gdp,          // x
-    //         yp - hgw,                // y
-    //         gdp,                     // width
-    //         hgw * 2,                 // height
-    //         RED                      // color
-    //     );
-
-    //     // right goal (blue)
-    //     DrawRectangle(
-    //         xp + hwp,                // x
-    //         yp - hgw,                // y
-    //         gdp,                     // width
-    //         hgw * 2,                 // height
-    //         BLUE                     // color
-    //     );
-    // }
-
     // draw outer arena
     float minDim = std::min(hwp * 2, hhp * 2);
     float normRadius = std::clamp((crp * 2) / minDim, 0.0f, 1.0f);

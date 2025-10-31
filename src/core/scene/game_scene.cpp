@@ -173,6 +173,17 @@ void GameScene::FixedUpdate(float fixedDeltaTime) {
         leftScore++;
         ResetPositions();
     }
+
+    //Timer Updater
+    timeAccumulator += fixedDeltaTime;
+    if (timeAccumulator >= 1.0f) {
+        timer--;  // Decrement timer
+        timeAccumulator = 0;  // Reset accumulator
+    }
+    if (timer <= -10) {
+        
+        Scene::LoadScene(new MenuScene());
+    }   
 }
 
 void GameScene::Draw() {
@@ -181,7 +192,21 @@ void GameScene::Draw() {
     //draw scores
     DrawText(TextFormat("Red: %d", leftScore), 1280/2-100  , 50, 30, RED);
     DrawText(TextFormat("Blue: %d", rightScore), 1280/2, 50, 30, BLUE);
+    
+   // Time display (clamped)
+    int displayTime = timer > 0 ? timer : 0;
+    DrawText(TextFormat("Time left: %d", displayTime), 1280/2 - 100, 20, 30, GREEN);
 
+   if (timer <= 0) {
+        // Calculate x position to center text based on text width
+        if (leftScore > rightScore) {
+            DrawText("Red Wins", 1280/2 - 100, 180, 50, ORANGE);
+        } else if (rightScore > leftScore) {
+            DrawText("Blue Wins", 1280/2 - 100, 180, 50, ORANGE);
+        } else {
+            DrawText("It's a Draw!", 1280/2 - 120, 180, 50, ORANGE);
+        }
+    }
 
     // Draw left goal (red)
 DrawRectangle(

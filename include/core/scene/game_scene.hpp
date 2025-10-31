@@ -29,16 +29,17 @@ private:
     // game stats
     int leftScore =  0;
     int rightScore = 0;
-    int timer = 300;
-
-    void ResetPositions();
-
+    int timer = 10;
+    float timeAccumulator = 0;
+    
+    
 public:
     GameScene();
     ~GameScene();
-   
     void Load();
     void Update(float deltaTime);
     void FixedUpdate(float fixedDeltaTime);
     void Draw();
+    void ResetPositions();
+
 };
