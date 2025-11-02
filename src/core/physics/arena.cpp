@@ -155,28 +155,33 @@ void Arena::Draw(Color wallColour, Color outlineColour, bool debugDraw) {
     float normRadius = std::clamp((crp * 2) / minDim, 0.0f, 1.0f);
     Rectangle outer = {xp - hwp, yp - hhp, hwp * 2, hhp * 2};
     int segments = std::clamp(bevelSegments * 4, 4, 32);
-    DrawRectangleRounded(outer, normRadius, segments, wallColour);
+    DrawRectangleRounded(outer, normRadius, segments, {51, 82, 38, 255});
     
-    // debug visualization
-    if (debugDraw) {
-        for (b2BodyId body : wallBodies) {
-            if (!b2Body_IsValid(body)) continue;
-            
-            b2Transform transform = b2Body_GetTransform(body);
-            int shapeCount = b2Body_GetShapeCount(body);
-            b2ShapeId shapes[shapeCount];
-            b2Body_GetShapes(body, shapes, shapeCount);
-            
-            for (int i = 0; i < shapeCount; ++i) {
-                if (b2Shape_GetType(shapes[i]) != b2_polygonShape) continue;
-                
-                b2Polygon poly = b2Shape_GetPolygon(shapes[i]);
-                for (int j = 0; j < poly.count; ++j) {
-                    b2Vec2 v1 = world->MetersToPixels(b2TransformPoint(transform, poly.vertices[j]));
-                    b2Vec2 v2 = world->MetersToPixels(b2TransformPoint(transform, poly.vertices[(j + 1) % poly.count]));
-                    DrawLineEx({v1.x, v1.y}, {v2.x, v2.y}, 2.0f, outlineColour);
-                }
-            }
+    // field markings
+    Color lineColor = {200, 200, 200, 255};
+    float lineThickness = 3.0f;
+    
+    // center line
+    DrawLineEx({xp, yp - hhp}, {xp, yp + hhp}, lineThickness, lineColor);
+    
+    // center circle
+    float centerCircleRadius = world->MetersToPixels(1.0f); // 2m radius
+    DrawRing({xp, yp}, centerCircleRadius - lineThickness/2, centerCircleRadius + lineThickness/2, 0, 360, 64, lineColor);
+    
+    // center spot
+    DrawCircleV({xp, yp}, lineThickness * 2.0f, lineColor);
+    
+    // draw walls
+    for (b2BodyId body : wallBodies) {
+        if (!b2Body_IsValid(body)) continue;
+        
+        b2Transform transform = b2Body_GetTransform(body);
+        int shapeCount = b2Body_GetShapeCount(body);
+        b2ShapeId shapes[shapeCount];
+        b2Body_GetShapes(body, shapes, shapeCount);
+        for (int i = 0; i < shapeCount; ++i) {
+            if (b2Shape_GetType(shapes[i]) != b2_polygonShape) continue;
+            world->DrawB2Shape(shapes[i], transform);
         }
     }
 }

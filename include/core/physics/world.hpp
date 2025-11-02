@@ -28,6 +28,9 @@ class World {
         Vector2 PixelsToMeters(Vector2 pixels) const;
         Vector2 MetersToPixels(Vector2 meters) const;
 
+        // rendering helpers
+        void DrawB2Shape(b2ShapeId shapeId, b2Transform transform);
+
         // getters
         b2WorldId GetWorldId();
 };
