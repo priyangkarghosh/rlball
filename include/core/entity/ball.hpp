@@ -33,5 +33,5 @@ public:
     inline float Angle() const { return b2Rot_GetAngle(this->Rotation()); }
     
     // drawing
-    void Draw(Color ballColour = WHITE, Color lineColour = BLACK);
+    void Draw(Color ballColour = WHITE, Color lineColour = BLACK, float outlineWidth = 1.5f);
 };

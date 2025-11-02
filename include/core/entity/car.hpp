@@ -44,7 +44,7 @@ public:
     ~Car();
     
     void Update(float deltaTime);
-    void Draw(Color bodyColour, Color tireColour);
+    void Draw(Color bodyColour, Color tireColour, float outlineWidth=1.5f);
     
     // input setters
     inline void SetDriving(float input) { driveInput = input; }
