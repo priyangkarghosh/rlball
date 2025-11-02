@@ -130,10 +130,13 @@ void Car::Draw(Color bodyColour, Color tireColour) {
             screenVertices[i].y = carPosPixels.y + world->MetersToPixels(rotatedY);
         }
         
+        // draw the car polygon
+        DrawTriangleFan(screenVertices, vertices.size(), bodyColour);
+        
         // draw the car shape as a polygon outline
         for (size_t i = 0; i < vertices.size(); ++i) {
             size_t nextIndex = (i + 1) % vertices.size();
-            DrawLineV(screenVertices[i], screenVertices[nextIndex], bodyColour);
+            DrawLineEx(screenVertices[i], screenVertices[nextIndex], 2.0f, BLACK);
         }
         
         delete[] screenVertices;
