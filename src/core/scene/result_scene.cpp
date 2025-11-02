@@ -23,12 +23,21 @@ void ResultScene::Load() {
         winTexture = LoadTexture("include/asset/draw.png");
     }
     Texture2D retryButtonTemp = LoadTexture("include/asset/retry_button.png");
-    Texture2D homeButtonTemp = LoadTexture("include/asset/home_button.png");
+
+
+    int retryButtonWidth = retryButtonTemp.width;
+
+    float buttonScale = 0.35f;
+    float spacing = 50.0f;
+
 
     float boxCenterX = GetScreenWidth() / 2.0f;
+    float buttonCenterY = GetScreenHeight() / 2.0f + 150.0f;
 
-    retryButton = new Button("include/asset/retry_button.png", { boxCenterX - retryButtonTemp.width / 2.0f - 150, GetScreenHeight()/2.0f +100}, 1);
-    homeButton = new Button("include/asset/home_button.png", { boxCenterX - retryButtonTemp.width / 2.0f - 150, GetScreenHeight()/2.0f +100}, 1);
+    retryButton = new Button("include/asset/retry_button.png", { boxCenterX - (retryButtonWidth * buttonScale) - spacing/2.0f, buttonCenterY}, buttonScale);
+    homeButton = new Button("include/asset/home_button.png", { boxCenterX + spacing / 2.0f, buttonCenterY}, buttonScale);
+
+    UnloadTexture(retryButtonTemp);
 }
 void ResultScene::Update(float deltaTime) {
     SetMouseCursor(MOUSE_CURSOR_DEFAULT);
@@ -58,6 +67,8 @@ void ResultScene::Update(float deltaTime) {
     if (homeButton->isPressed(mousePoint, mouse)) {
         LoadScene(new MenuScene());
     }
+
+    
 }
 
 void ResultScene::Draw() {
@@ -95,5 +106,8 @@ void ResultScene::Draw() {
    }
 
     // Draw buttons
+    retryButton->Draw(GetMousePosition());
+    homeButton->Draw(GetMousePosition());
 
+    
 }
