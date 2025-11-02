@@ -10,6 +10,7 @@ class Button {
         float getHeight();
         Vector2 getPosition();
         void Draw();
+        void Draw(Vector2 mousePos);
         void setPositionAndDraw(Vector2 imagePosition);
         bool isPressed(Vector2 mousePos, bool mousePressed);
         bool Hovered(Vector2 mousePos);

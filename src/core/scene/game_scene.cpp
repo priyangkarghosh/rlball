@@ -3,6 +3,7 @@
 #include "core/scene/scene.hpp"
 #include "core/scene/game_scene.hpp"
 #include "core/scene/menu_scene.hpp"
+#include "core/scene/result_scene.hpp"
 #include "core/physics/world.hpp"
 #include "core/physics/arena.hpp"
 #include "core/entity/car.hpp"
@@ -180,10 +181,12 @@ void GameScene::FixedUpdate(float fixedDeltaTime) {
         timer--;  // Decrement timer
         timeAccumulator = 0;  // Reset accumulator
     }
-    if (timer <= -10) {
+    if (timer <= -3 || IsKeyPressed(KEY_ENTER)) {
         
-        Scene::LoadScene(new MenuScene());
+        Scene::LoadScene(new ResultScene(leftScore, rightScore));
     }   
+
+
 }
 
 void GameScene::Draw() {

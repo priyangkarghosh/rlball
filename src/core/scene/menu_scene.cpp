@@ -48,9 +48,6 @@ void MenuScene::Update(float deltaTime) {
 
     Vector2 mousePoint = GetMousePosition();
 
-    // Center the title position
-    titlePosition.x = (GetScreenWidth()- LogoTexture.width *0.7)/ 2.0f;
-    titlePosition.y = (GetScreenHeight()/2.0f - 350.0f);
 
     //Check if left mouse button is pressed
     bool mouse = IsMouseButtonPressed(MOUSE_LEFT_BUTTON);
@@ -87,13 +84,18 @@ void MenuScene::Draw() {
         WHITE
    );
 
+   // Center the title position
+   titlePosition.x = (GetScreenWidth()- LogoTexture.width *0.7)/ 2.0f;
+   titlePosition.y = (GetScreenHeight()/2.0f - 350.0f);
+
    //Using ex because stretching is not needed
    DrawTextureEx(LogoTexture, titlePosition, 0.0f, 0.7f, WHITE);
 
 
     // Draw buttons
-    PlayButton->Draw();
-    SettingsButton->Draw();
-    QuitButton->Draw();
+    PlayButton->Draw(GetMousePosition());
+    SettingsButton->Draw(GetMousePosition());
+    QuitButton->Draw(GetMousePosition());
+
 }
 
