@@ -40,6 +40,14 @@ public:
     void Update(float deltaTime);
     void FixedUpdate(float fixedDeltaTime);
     void Draw();
+    struct Observation {
+        float agent_x, agent_y;
+        float ball_x, ball_y;
+    };
+    Observation GetObservation() const;
+    float ComputeReward() const;
+    Agent* GetAgent() const { return agent; }
+    int GetTimer() const { return timer; }
     void ResetPositions();
 
 };
