@@ -1,7 +1,4 @@
-#include "core/scene/menu_scene.hpp"
 #include "core/scene/settings_scene.hpp"
-#include "asset/button.hpp"
-#include <iostream>
 
 const int screenWidth = 1280;
 const int screenHeight = 720;
@@ -38,21 +35,21 @@ SettingsScene::~SettingsScene() {
 
 void SettingsScene::Load() {
     // load background and board
-    backgroundTexture = LoadTexture("include/asset/soccer_pitch.png");
-    boardTexture = LoadTexture("include/asset/wooden_board.png");
+    backgroundTexture = LoadTexture("include/assets/soccer_pitch.png");
+    boardTexture = LoadTexture("include/assets/wooden_board.png");
 
     // play background music
     // titleMusic = LoadMusicStream("include/sound/title_soundtrack.mp3");
     // PlayMusicStream(titleMusic);
 
     // load buttons
-    returnMainButton = new Button("include/asset/back_button.png", {25, 25}, 0.075);
+    returnMainButton = new Button("include/assets/back_button.png", {25, 25}, 0.075);
 
     // load checkboxes
     float heightDiff = 100;
     for(int i=0; i < sizeof(emptyBoxButtonArray) / sizeof(emptyBoxButtonArray[0]); i++)
-        emptyBoxButtonArray[i] = new Button("include/asset/checkbox_empty.png", {settingBoxWidth - 40, 270 + heightDiff * i}, 0.2);
-    checkedBoxButton = new Button("include/asset/checkbox_full.png", {0, 0}, 0.2);
+        emptyBoxButtonArray[i] = new Button("include/assets/checkbox_empty.png", {settingBoxWidth - 40, 270 + heightDiff * i}, 0.2);
+    checkedBoxButton = new Button("include/assets/checkbox_full.png", {0, 0}, 0.2);
 
     // initialize array if needed
     static bool diffStateArray = SettingsScene::getDiffStateArray();

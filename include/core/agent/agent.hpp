@@ -1,68 +1,112 @@
 #pragma once
-
-#include <cstdint>
 #include "core/entity/car.hpp"
+#include <memory>
+#include <vector>
 
-// Minimal agent shell for future RL integration. Now uses a DISCRETE action space.
-// Action space (size = 18):
-// drive ∈ {-1, 0, 1}, steer ∈ {-1, 0, 1}, boost ∈ {0, 1}
 class Agent {
 public:
-	struct Action {
-		float drive;   // {-1, 0, 1}
-		float steer;   // {-1, 0, 1}
-		bool boost;    // {false, true}
-	};
+    struct Action {
+        float drive;
+        float steer;
+        bool boost;
+    };
 
-	explicit Agent(Car& controlledCar);
+    // State representation for neural network
+    struct State {
+        // Car state
+        float posX, posY;
+        float velX, velY;
+        float angle;
+        float angularVel;
+        float boost;
+        
+        // Ball state
+        float ballPosX, ballPosY;
+        float ballVelX, ballVelY;
+        
+        // Relative to ball
+        float distToBall;
+        float angleToBall;
+        
+        std::vector<float> ToVector() const {
+            return {posX, posY, velX, velY, angle, angularVel, boost,
+                    ballPosX, ballPosY, ballVelX, ballVelY,
+                    distToBall, angleToBall};
+        }
+    };
 
-	// Number of discrete actions available.
-	int NumActions() const;
+    // Experience for training
+    struct Experience {
+        State state;
+        int actionIndex;
+        float reward;
+        State nextState;
+        bool done;
+        float logProb;
+        float value;
+    };
 
-	// Set action directly by discrete index [0, NumActions()-1].
-	void SetActionByIndex(int actionIndex);
+    Agent(Car& controlledCar);
+    ~Agent();
 
-	// Set how many fixed steps to hold each action.
-	void SetActionRepeat(int steps);
-
-	// For reproducibility in experiments.
-	void SetRandomSeed(uint32_t seed);
-
-	// Episode lifecycle hooks (stubs for RL frameworks).
-	void OnEpisodeBegin();
-	void OnEpisodeEnd();
-	void Reset();
-
-	// Optionally consume observations (stub placeholder for RL integration).
-	template <typename Observation>
-	void Observe(const Observation& /*obs*/) {}
-
-	// Step the agent: sample/hold a discrete action and apply it to the car.
-	void Update(float deltaTime);
-
-	// Expose current action/state (useful for logging/visualization).
-	Action CurrentAction() const;
-	int CurrentActionIndex() const;
-
+    // Basic API
+    int NumActions() const;
+    void SetActionByIndex(int actionIndex);
+    void SetActionRepeat(int steps);
+    void SetRandomSeed(uint32_t seed);
+    
+    // Episode management
+    void OnEpisodeBegin();
+    void OnEpisodeEnd();
+    void Reset();
+    void Update(float deltaTime);
+    
+    // Current action info
+    Action CurrentAction() const;
+    int CurrentActionIndex() const;
+    
+    // Action encoding/decoding
+    Action DecodeActionIndex(int actionIndex) const;
+    int EncodeAction(const Action& a) const;
+    
+    // NEW: Neural network integration
+    void SetNeuralNetworkMode(bool enabled);
+    bool IsNeuralNetworkMode() const { return useNeuralNetwork; }
+    
+    // State observation
+    State GetCurrentState(const b2Vec2& ballPos, const b2Vec2& ballVel) const;
+    
+    // Experience collection
+    void StoreExperience(const State& state, int action, float reward, 
+                        const State& nextState, bool done, 
+                        float logProb, float value);
+    const std::vector<Experience>& GetExperiences() const { return experienceBuffer; }
+    void ClearExperiences() { experienceBuffer.clear(); }
+    
+    // Reward calculation
+    float CalculateReward(const State& prevState, const State& currentState, 
+                         bool scored, bool conceded) const;
+    
+    // For neural network to set action with log prob and value
+    void SetActionWithMetadata(int actionIndex, float logProb, float value);
+    
 private:
-	// Helpers
-	Action DecodeActionIndex(int actionIndex) const;
-	int EncodeAction(const Action& a) const;
-	void ApplyAction(const Action& action);
-	int SampleRandomActionIndex();
-
-private:
-	Car& car;
-
-	int actionRepeatSteps;
-	int stepsUntilResample;
-
-	Action currentAction;
-	int currentActionIndex;
-
-	// Pimpl for RNG to avoid exposing <random> here
-	struct RNGState;
-	RNGState* rng;
+    Car& car;
+    int actionRepeatSteps;
+    int stepsUntilResample;
+    Action currentAction;
+    int currentActionIndex;
+    
+    // Neural network mode
+    bool useNeuralNetwork;
+    std::vector<Experience> experienceBuffer;
+    float currentLogProb;
+    float currentValue;
+    
+    // RNG for random agent
+    struct RNGState;
+    std::unique_ptr<RNGState> rng;
+    
+    void ApplyAction(const Action& action);
+    int SampleRandomActionIndex();
 };
-
-

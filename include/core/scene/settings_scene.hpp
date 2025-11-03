@@ -1,8 +1,9 @@
 #pragma once
-#include "core/scene/Scene.hpp"
 #include "raylib/raylib.h"
-#include "asset/button.hpp"
-#include "asset/slidebar.hpp"
+#include "core/scene/scene.hpp"
+#include "core/scene/menu_scene.hpp"
+#include "core/ui/button.hpp"
+#include "core/ui/slidebar.hpp"
 
 class SettingsScene : public Scene {
 public:

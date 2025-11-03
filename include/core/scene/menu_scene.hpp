@@ -1,11 +1,11 @@
 #pragma once
-#include "core/scene/scene.hpp"
 #include "raylib/raylib.h"
-#include "asset/button.hpp"
+#include "core/scene/scene.hpp"
+#include "core/scene/game_scene.hpp"
+#include "core/scene/settings_scene.hpp"
+#include "core/ui/button.hpp"
 
 class MenuScene : public Scene {
-private:
-
 public:
     MenuScene();            
     ~MenuScene();           

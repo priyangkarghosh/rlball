@@ -1,8 +1,4 @@
-#include "asset/button.hpp"
 #include "core/scene/menu_scene.hpp"
-#include "core/scene/game_scene.hpp"
-#include "core/scene/settings_scene.hpp"
-#include <iostream>
 
 MenuScene::MenuScene() {}
 MenuScene::~MenuScene() {
@@ -19,13 +15,13 @@ MenuScene::~MenuScene() {
 
 void MenuScene::Load() {
     // Load background and logo
-    backgroundTexture = LoadTexture("include/asset/soccer_pitch.png");
-    LogoTexture = LoadTexture("include/asset/RL_BALL_LOGO.png");
+    backgroundTexture = LoadTexture("include/assets/soccer_pitch.png");
+    LogoTexture = LoadTexture("include/assets/RL_BALL_LOGO.png");
 
     //Load temporary buttons to get measurements
-    Texture2D play_button_temp = LoadTexture("include/asset/Play_button.png");
-    Texture2D settings_button_temp = LoadTexture("include/asset/Setting_button.png");
-    Texture2D exit_button_temp = LoadTexture("include/asset/Exit_button.png");
+    Texture2D play_button_temp = LoadTexture("include/assets/Play_button.png");
+    Texture2D settings_button_temp = LoadTexture("include/assets/Setting_button.png");
+    Texture2D exit_button_temp = LoadTexture("include/assets/Exit_button.png");
 
     //Get button widths
     int play_button_width = play_button_temp.width;
@@ -34,9 +30,9 @@ void MenuScene::Load() {
 
    
     // Create buttons and position them in the center of the screen
-    PlayButton =  new Button("include/asset/Play_button.png", {(GetScreenWidth()- play_button_width)/2.0f, GetScreenHeight()/2.0f-50 }, 1);
-    SettingsButton = new Button("include/asset/Setting_button.png", {(GetScreenWidth()- Settings_button_width)/2.0f, GetScreenHeight()/2.0f + 50}, 1);
-    QuitButton =  new Button("include/asset/Exit_button.png", {((GetScreenWidth()- Exit_button_width)/2.0f), (GetScreenHeight()/2.0f+150)}, 1);
+    PlayButton =  new Button("include/assets/Play_button.png", {(GetScreenWidth()- play_button_width)/2.0f, GetScreenHeight()/2.0f-50 }, 1);
+    SettingsButton = new Button("include/assets/Setting_button.png", {(GetScreenWidth()- Settings_button_width)/2.0f, GetScreenHeight()/2.0f + 50}, 1);
+    QuitButton =  new Button("include/assets/Exit_button.png", {((GetScreenWidth()- Exit_button_width)/2.0f), (GetScreenHeight()/2.0f+150)}, 1);
 
     // Unload temporary buttons
     UnloadTexture(play_button_temp);

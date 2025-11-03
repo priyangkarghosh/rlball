@@ -1,15 +1,13 @@
-#include <iostream>
-#include "asset/slidebar.hpp"
-#include "asset/button.hpp"
+#include "core/ui/slidebar.hpp"
 
 SlideBar::SlideBar(Vector2 slidebarPosition, Vector2 slidebarSize, float inputRatio) {
     position = slidebarPosition;
     size = slidebarSize;
 
-    sliderButton = new Button("include/asset/slide_button.png", {position.x + size.x * inputRatio - 10, position.y - 10}, {20, size.y + 20});
+    sliderButton = new Button("include/assets/slide_button.png", {position.x + size.x * inputRatio - 10, position.y - 10}, {20, size.y + 20});
 
     // create slider frame
-    Image frameImage = LoadImage("include/asset/slide_bar_frame.png");
+    Image frameImage = LoadImage("include/assets/slide_bar_frame.png");
 
     int imageWidth = size.x + 16;
     int imageHeight = size.y + 2;

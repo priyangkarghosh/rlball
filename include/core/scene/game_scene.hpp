@@ -1,6 +1,7 @@
 #pragma once
 #include "box2d/box2d.h"
 #include "core/scene/scene.hpp"
+#include "core/scene/menu_scene.hpp"
 #include "core/physics/world.hpp"
 #include "core/physics/arena.hpp"
 #include "core/entity/car.hpp"

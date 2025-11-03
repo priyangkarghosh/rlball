@@ -110,5 +110,5 @@ int Agent::SampleRandomActionIndex() {
 	return rng->actionDist(rng->engine);
 }
 
-
+Agent::~Agent() = default;
 
