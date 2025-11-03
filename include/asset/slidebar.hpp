@@ -4,7 +4,7 @@
 
 class SlideBar {
     public:
-        SlideBar(Vector2 slidebarPosition, Vector2 slidebarSize);
+        SlideBar(Vector2 slidebarPosition, Vector2 slidebarSize, float inputRatio);
         ~SlideBar();
         double getWidth();
         double getHeight();
@@ -14,6 +14,8 @@ class SlideBar {
         bool isReleased(bool mousePressed);
         void updateSlider(Vector2 mousePos);
         bool Hovered(Vector2 mousePos);
+
+        float getSliderRatio();
     private:
         Vector2 position;
         Vector2 size;
@@ -24,6 +26,8 @@ class SlideBar {
         Button* sliderButton;
         float sliderTotalLen;
         float sliderCurrLen;
+
+        float sliderRatio;
 
         // if button is still being pressed & dragged (can be out of bounds)
         bool longPressed;

@@ -43,10 +43,10 @@ using json = nlohmann::json;
 
 // --- include raylib AFTER network headers ---
 #include "raylib/raylib.h"
-
 #include "core/scene/scene.hpp"
 #include "core/scene/menu_scene.hpp"
 #include "core/scene/game_scene.hpp"
+#include "core/scene/settings_scene.hpp"
 
 // ----------------------------------------
 // Config
@@ -80,8 +80,13 @@ int main(int argc, char** argv) {
 // =====================================================================
 static void RunGame() {
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, WINDOW_TITLE);
+    InitAudioDevice();
     SetTargetFPS(TARGET_FRAMERATE);
 
+    Music gameMusic = LoadMusicStream("include/sound/game_soundtrack.mp3");
+    PlayMusicStream(gameMusic);
+    
+    // initialize timing variables
     float elapsedFixedTime = 0.0f;
     Scene::LoadScene(new MenuScene());
 
@@ -99,10 +104,16 @@ static void RunGame() {
         BeginDrawing();
         Scene::currentScene->Draw();
         EndDrawing();
+
+        // Update music buffer with new stream data
+        SetMusicVolume(gameMusic, SettingsScene::getVolumeRatio());
+        UpdateMusicStream(gameMusic);
     }
 
     Scene::currentScene->Unload();
     delete Scene::currentScene;
+    UnloadMusicStream(gameMusic); // Unload music stream buffers from RAM
+    CloseAudioDevice(); // Close audio device (music streaming is automatically stopped)
     CloseWindow();
 }
 
