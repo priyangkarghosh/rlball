@@ -6,7 +6,7 @@
 #include "core/entity/car.hpp"
 #include "core/entity/ball.hpp"
 #include "core/agent/agent.hpp"
-#include "core/entity/render_style.hpp"
+#include "core/vfx/render_style.hpp"
 #include <memory>
 
 class GameScene : public Scene {

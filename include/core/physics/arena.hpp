@@ -2,7 +2,7 @@
 #include "raylib/raylib.h"
 #include "box2d/box2d.h"
 #include "core/physics/world.hpp"
-#include "core/entity/render_style.hpp"
+#include "core/vfx/render_style.hpp"
 #include <algorithm>
 #include <vector>
 #include <cmath>

@@ -1,7 +1,7 @@
 #pragma once
 #include "box2d/box2d.h"
 #include "raylib/raylib.h"
-#include "core/entity/render_style.hpp"
+#include "core/vfx/render_style.hpp"
 #include "core/entity/car_properties.hpp"
 #include "core/entity/tire.hpp"
 #include "core/physics/world.hpp"
