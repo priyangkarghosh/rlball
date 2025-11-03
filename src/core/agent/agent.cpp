@@ -15,7 +15,7 @@ static inline float DiscreteToFloat(int v) {
 	return static_cast<float>(v);
 }
 
-Agent::Agent(Car* controlledCar)
+Agent::Agent(Car& controlledCar)
 	: car(controlledCar),
 	  actionRepeatSteps(10),
 	  stepsUntilResample(0),
@@ -28,7 +28,6 @@ int Agent::NumActions() const {
 }
 
 void Agent::SetActionByIndex(int actionIndex) {
-	if (car == nullptr) return;
 	actionIndex = std::clamp(actionIndex, 0, NumActions() - 1);
 	currentActionIndex = actionIndex;
 	currentAction = DecodeActionIndex(actionIndex);
@@ -58,8 +57,6 @@ void Agent::Reset() {
 }
 
 void Agent::Update(float /*deltaTime*/) {
-	if (car == nullptr) return;
-
 	if (stepsUntilResample <= 0) {
 		currentActionIndex = SampleRandomActionIndex();
 		currentAction = DecodeActionIndex(currentActionIndex);
@@ -104,9 +101,9 @@ int Agent::EncodeAction(const Action& a) const {
 }
 
 void Agent::ApplyAction(const Action& action) {
-	car->SetDriving(action.drive);
-	car->SetSteering(action.steer);
-	car->SetBoost(action.boost);
+	car.SetDriving(action.drive);
+	car.SetSteering(action.steer);
+	car.SetBoost(action.boost);
 }
 
 int Agent::SampleRandomActionIndex() {

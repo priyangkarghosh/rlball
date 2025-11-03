@@ -4,13 +4,13 @@
 
 class World {
     private:
-        b2WorldId worldId;
+        const b2WorldId worldId;
         const int substeps;
         static constexpr float pixelsPerMeter = 50.0f;
     
     public:
         // constructors
-        World(int substeps=4);
+        World(const int substeps=4);
         ~World();
 
         // api
@@ -32,5 +32,5 @@ class World {
         void DrawB2Shape(b2ShapeId shapeId, b2Transform transform);
 
         // getters
-        b2WorldId GetWorldId();
+        b2WorldId GetWorldId() const;
 };

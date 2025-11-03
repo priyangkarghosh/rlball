@@ -6,24 +6,32 @@
 #include "core/entity/car.hpp"
 #include "core/entity/ball.hpp"
 #include "core/agent/agent.hpp"
+#include <memory>
 
 class GameScene : public Scene {
 private:
     // physics world
-    World* world;
-    Arena* arena;
+    std::unique_ptr<World> world;
    
     // game objects
-    b2BodyId ballBody;
-    Car* playerCar;
-    Car* agentCar;
     CarProperties carProps;
-    Agent* agent;
-    Ball* ball;
+    std::unique_ptr<Car> playerCar;
+    std::unique_ptr<Car> agentCar;
+
+    // agent controller
+    std::unique_ptr<Agent> agent;
+
+    // ball
+    std::unique_ptr<Ball> ball;
+
+    // arena
+    ArenaProperties arenaProps;
+    ArenaStyle arenaStyle;
+    std::unique_ptr<Arena> arena;
 
 public:
-    GameScene();
-    ~GameScene();
+    GameScene() {};
+    ~GameScene() {};
    
     void Load();
     void Update(float deltaTime);

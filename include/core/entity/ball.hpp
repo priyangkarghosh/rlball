@@ -5,16 +5,15 @@
 
 class Ball {
 private:
-    World* world;
-    const b2WorldId worldId;
+    World& world;
+    
     b2BodyId bodyId;
-
     float radius;
     float pixelRadius;
 
 public:
     Ball(
-        World* world, 
+        World& world, 
         b2Vec2 position, 
         float radius, 
         float friction=0.3f, 
@@ -22,7 +21,7 @@ public:
     );
     ~Ball();
     
-    // Reset ball to a position
+    // reset ball to a position
     void Reset(b2Vec2 position);
     
     // getters

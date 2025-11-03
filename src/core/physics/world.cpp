@@ -1,13 +1,14 @@
-#include "box2d\box2d.h"
-#include "raylib\raylib.h"
 #include "core\physics\world.hpp"
 
-World::World(const int substeps) : substeps(substeps) {
-    // create b2d world with no gravity
-    b2WorldDef worldDef = b2DefaultWorldDef();
-    worldDef.gravity = (b2Vec2){0.0f, 0.0f};
-    worldId = b2CreateWorld(&worldDef);
-}
+World::World(
+    const int substeps
+) : substeps(substeps), 
+    worldId([](){
+        b2WorldDef worldDef = b2DefaultWorldDef();
+        worldDef.gravity = (b2Vec2){0.0f, 0.0f};
+        return b2CreateWorld(&worldDef);
+    }()
+) { }
 
 World::~World() {
     // destroy the Box2D world
@@ -20,7 +21,7 @@ void World::Tick(float deltaTime) {
 }
 
 // getters
-b2WorldId World::GetWorldId() {
+b2WorldId World::GetWorldId() const {
     return this->worldId;
 }
 

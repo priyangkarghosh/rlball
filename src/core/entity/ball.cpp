@@ -4,15 +4,14 @@
 #include <cmath>
 
 Ball::Ball(
-    World* world, 
+    World& world, 
     b2Vec2 position, 
     float radius,
     float friction,
     float restitution
 ) : world(world), 
-    worldId(world->GetWorldId()),
     radius(radius),
-    pixelRadius(world->MetersToPixels(radius))
+    pixelRadius(world.MetersToPixels(radius))
 {    
     // create the ball body
     b2BodyDef ballDef = b2DefaultBodyDef();
@@ -20,7 +19,7 @@ Ball::Ball(
     ballDef.position = position;
     ballDef.linearDamping = 0.8f;
     ballDef.angularDamping = 0.5f;
-    bodyId = b2CreateBody(worldId, &ballDef);
+    bodyId = b2CreateBody(world.GetWorldId(), &ballDef);
     
     // create the ball shape
     b2Circle circle;
@@ -39,7 +38,7 @@ Ball::~Ball() {
 }
 
 void Ball::Draw(Color ballColour, Color outlineColour, float outlineWidth) {
-    b2Vec2 posPixels = world->MetersToPixels(this->Position());
+    b2Vec2 posPixels = world.MetersToPixels(this->Position());
     float angle = this->Angle();
     
     // shadow

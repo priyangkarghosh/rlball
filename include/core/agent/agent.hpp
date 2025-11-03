@@ -14,7 +14,7 @@ public:
 		bool boost;    // {false, true}
 	};
 
-	explicit Agent(Car* controlledCar);
+	explicit Agent(Car& controlledCar);
 
 	// Number of discrete actions available.
 	int NumActions() const;
@@ -52,7 +52,7 @@ private:
 	int SampleRandomActionIndex();
 
 private:
-	Car* car;
+	Car& car;
 
 	int actionRepeatSteps;
 	int stepsUntilResample;
