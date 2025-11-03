@@ -7,12 +7,12 @@
 #define EPSILON 1e-5f
 
 Car::Car(
-    World* world, 
-    const CarProperties* props, 
+    World& world, 
+    const CarProperties& props, 
     b2Vec2 position, 
     float angle
 ) : world(world),
-    worldId(world->GetWorldId()),
+    worldId(world.GetWorldId()),
     props(props) 
 {
     // create dynamic body
@@ -23,7 +23,7 @@ Car::Car(
     bodyId = b2CreateBody(worldId, &bodyDef);
 
     // create car shape using vertices from car shape
-    const auto& vertices = props->shape.vertices;
+    const auto& vertices = props.shape.vertices;
     if (vertices.size() >= 3) {
         b2Vec2* vertexArray = new b2Vec2[vertices.size()];
         for (size_t i = 0; i < vertices.size(); ++i) vertexArray[i] = vertices[i];
@@ -31,15 +31,15 @@ Car::Car(
         b2Polygon hitbox = b2MakePolygon(&hull, 0.0f);
         
         b2ShapeDef shapeDef = b2DefaultShapeDef();
-        shapeDef.density = props->density;
+        shapeDef.density = props.density;
         shapeDef.material.friction = 0.0f;
-        shapeDef.material.restitution = props->restitution;
+        shapeDef.material.restitution = props.restitution;
         b2CreatePolygonShape(bodyId, &shapeDef, &hitbox);
         delete[] vertexArray;
     }
 
     // create tires at specified positions
-    const auto& tireConfigs = props->shape.tireConfigs;
+    const auto& tireConfigs = props.shape.tireConfigs;
     tires.reserve(tireConfigs.size());
     
     for (size_t i = 0; i < tireConfigs.size(); ++i) {
@@ -51,8 +51,8 @@ Car::Car(
             worldId, 
             tirePosition, 
             tireAngle,                
-            props->tireWidth, 
-            props->tireHeight,
+            props.tireWidth, 
+            props.tireHeight,
             config.steerable
         );
     
@@ -64,8 +64,8 @@ Car::Car(
         jointDef.enableLimit = true;
         
         if (config.steerable) {
-            jointDef.lowerAngle = -props->maxSteerAngle * DEG2RAD;
-            jointDef.upperAngle = props->maxSteerAngle * DEG2RAD;
+            jointDef.lowerAngle = -props.maxSteerAngle * DEG2RAD;
+            jointDef.upperAngle = props.maxSteerAngle * DEG2RAD;
         } else {
             jointDef.lowerAngle = 0.0f;
             jointDef.upperAngle = 0.0f;
@@ -76,7 +76,7 @@ Car::Car(
         tires.push_back(std::move(tire));
     }
 
-    currentBoost = props->maxBoostAmount;
+    currentBoost = props.maxBoostAmount;
 }
 
 Car::~Car() {
@@ -87,13 +87,13 @@ Car::~Car() {
 
 void Car::Update(float deltaTime) {
     // calculate steering angle
-    float desiredAngle = steerInput * props->maxSteerAngle * DEG2RAD;
+    float desiredAngle = steerInput * props.maxSteerAngle * DEG2RAD;
 
     // update all tires
     for (size_t i = 0; i < tires.size(); ++i) {
         auto& tire = tires[i];
         if (tire->steerable) b2RevoluteJoint_SetLimits(tireJoints[i], desiredAngle, desiredAngle);
-        tire->Update(deltaTime, this->driveInput, this->isBoosting, const_cast<CarProperties*>(props));
+        tire->Update(deltaTime, this->driveInput, this->isBoosting, props);
     }
 
     ApplyBoost(deltaTime);
@@ -105,13 +105,13 @@ void Car::ApplyBoost(float deltaTime) {
         return;
     }
 
-    currentBoost -= props->boostConsumptionRate * deltaTime;
+    currentBoost -= props.boostConsumptionRate * deltaTime;
     currentBoost = std::max(0.0f, currentBoost);
     isBoosting = (currentBoost > 0.0f);
 }
 
 void Car::Draw(Color bodyColour, Color tireColour, float outlineWidth) {
-    b2Vec2 carPosPixels = world->MetersToPixels(this->Position());
+    b2Vec2 carPosPixels = world.MetersToPixels(this->Position());
     float carAngle = this->Angle();
     float cosAngle = cosf(carAngle);
     float sinAngle = sinf(carAngle);
@@ -119,7 +119,7 @@ void Car::Draw(Color bodyColour, Color tireColour, float outlineWidth) {
     const Vector2 SHADOW_OFFSET = {2.0f, 2.0f};
     
     // draw car body
-    const auto& vertices = props->shape.vertices;
+    const auto& vertices = props.shape.vertices;
     if (vertices.size() >= 3) {
         Vector2* screenVertices = new Vector2[vertices.size()];
         Vector2* shadowVertices = new Vector2[vertices.size()];
@@ -129,8 +129,8 @@ void Car::Draw(Color bodyColour, Color tireColour, float outlineWidth) {
             float rotatedY = vertices[i].x * sinAngle + vertices[i].y * cosAngle;
             
             screenVertices[i] = {
-                carPosPixels.x + world->MetersToPixels(rotatedX),
-                carPosPixels.y + world->MetersToPixels(rotatedY)
+                carPosPixels.x + world.MetersToPixels(rotatedX),
+                carPosPixels.y + world.MetersToPixels(rotatedY)
             };
             
             shadowVertices[i] = {
@@ -152,13 +152,13 @@ void Car::Draw(Color bodyColour, Color tireColour, float outlineWidth) {
     }
     
     // draw tires
-    float tireWidthPixels = world->MetersToPixels(props->tireWidth);
-    float tireHeightPixels = world->MetersToPixels(props->tireHeight);
+    float tireWidthPixels = world.MetersToPixels(props.tireWidth);
+    float tireHeightPixels = world.MetersToPixels(props.tireHeight);
     Vector2 tireOrigin = {tireWidthPixels / 2, tireHeightPixels / 2};
     Vector2 outlineOrigin = {tireOrigin.x + outlineWidth * 0.5f, tireOrigin.y + outlineWidth * 0.5f};
     
     for (size_t i = 0; i < tires.size(); ++i) {
-        b2Vec2 tirePosPixels = world->MetersToPixels(tires[i]->Position());
+        b2Vec2 tirePosPixels = world.MetersToPixels(tires[i]->Position());
         float tireAngleDeg = tires[i]->Angle() * RAD2DEG;
         
         Rectangle tireRect = {tirePosPixels.x, tirePosPixels.y, tireWidthPixels, tireHeightPixels};
