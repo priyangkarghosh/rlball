@@ -39,7 +39,7 @@ void SettingsScene::Load() {
     boardTexture = LoadTexture("include/assets/wooden_board.png");
 
     // play background music
-    // titleMusic = LoadMusicStream("include/sound/title_soundtrack.mp3");
+    // titleMusic = LoadMusicStream("include/assets/sound/title_soundtrack.mp3");
     // PlayMusicStream(titleMusic);
 
     // load buttons

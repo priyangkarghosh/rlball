@@ -83,7 +83,7 @@ static void RunGame() {
     InitAudioDevice();
     SetTargetFPS(TARGET_FRAMERATE);
 
-    Music gameMusic = LoadMusicStream("include/sound/game_soundtrack.mp3");
+    Music gameMusic = LoadMusicStream("include/assets/sound/game_soundtrack.mp3");
     PlayMusicStream(gameMusic);
     
     // initialize timing variables
