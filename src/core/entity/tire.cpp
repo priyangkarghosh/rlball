@@ -29,7 +29,7 @@ Tire::Tire(
     b2CreatePolygonShape(bodyId, &shapeDef, &hitbox);
 }
 
-void Tire::Update(float deltaTime, float driveInput, bool isBoosting, CarProperties* props) {
+void Tire::Update(float deltaTime, float driveInput, bool isBoosting, const CarProperties& props) {
     // get direction vectors
     b2Vec2 forwardNormal = b2Body_GetWorldVector(bodyId, (b2Vec2){0, 1});
     b2Vec2 lateralNormal = b2Body_GetWorldVector(bodyId, (b2Vec2){1, 0});
@@ -37,8 +37,8 @@ void Tire::Update(float deltaTime, float driveInput, bool isBoosting, CarPropert
     // determine target velocity
     float targetSpeed = 0.0f;
     if (fabs(driveInput) > EPSILON) {
-        targetSpeed = props->maxSpeed * ((driveInput > 0.0f) ? 1.0 : -props->reverseSpeedMultiplier);
-        if (isBoosting) targetSpeed += props->boostSpeedAdjustment;
+        targetSpeed = props.maxSpeed * ((driveInput > 0.0f) ? 1.0 : -props.reverseSpeedMultiplier);
+        if (isBoosting) targetSpeed += props.boostSpeedAdjustment;
     }
     
     // set velocity directly in forward direction

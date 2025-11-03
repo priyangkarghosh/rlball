@@ -1,24 +1,10 @@
 #include "core/physics/arena.hpp"
-#include <cmath>
-#include <algorithm>
 
 Arena::Arena(
-    World* world, 
-    b2Vec2 position, 
-    b2Vec2 size, 
-    float cornerRadius, 
-    int bevelSegments,
-    float goalWidth,
-    float goalDepth
+    const World& world, 
+    const ArenaProperties& props
 ) : world(world),
-    worldId(world->GetWorldId()),
-    position(position),
-    size(size),
-    cornerRadius(cornerRadius),
-    bevelSegments(std::max(1, bevelSegments)),
-    goalWidth(goalWidth),
-    goalDepth(goalDepth),
-    wallThickness(0.4f)
+    props(props)
 {
     CreateBoundaries();
 }
@@ -29,82 +15,82 @@ Arena::~Arena() {
 }
 
 void Arena::CreateBoundaries() {
-    float hw = size.x * 0.5f; float hh = size.y * 0.5f;
-    cornerRadius = std::min(cornerRadius, std::min(hw, hh));
-    if (cornerRadius <= 0.0f) CreateStraightWalls(hw, hh);
-    else CreateRoundedWalls(hw, hh);
+    float hw = props.size.x * 0.5f;
+    float hh = props.size.y * 0.5f;
+    float cornerRadius = std::min(props.cornerRadius, std::min(hw, hh));
+    
+    if (cornerRadius <= 0.0f) CreateStraightWalls(hw, hh, cornerRadius);
+    else CreateRoundedWalls(hw, hh, cornerRadius);
 }
 
-void Arena::CreateStraightWalls(float hw, float hh) {
-    bool hasGoals = (goalWidth > 0 && goalDepth > 0);
-    float hgw = goalWidth * 0.5f;
+void Arena::CreateStraightWalls(float hw, float hh, float cornerRadius) {
+    float hgw = props.goalWidth * 0.5f;
     
-    // left wall
-    // -> split it up if goals should be included
-    if (hasGoals) {
+    // check if there are goals
+    if (props.goalWidth > 0 && props.goalDepth > 0) {
         float gap = hh - hgw;
-        CreateWall({position.x - hw + wallThickness/2, position.y - hh + gap/2}, {wallThickness/2, gap/2}, 0);
-        CreateWall({position.x - hw + wallThickness/2, position.y + hh - gap/2}, {wallThickness/2, gap/2}, 0);
-        CreateGoalBox({position.x - hw, position.y}, goalWidth, goalDepth, -1.0f);
-    } else CreateWall({position.x - hw + wallThickness/2, position.y}, {wallThickness/2, hh}, 0);
+
+        // left split
+        CreateWall({props.position.x - hw + props.wallThickness/2, props.position.y - hh + gap/2}, {props.wallThickness/2, gap/2}, 0);
+        CreateWall({props.position.x - hw + props.wallThickness/2, props.position.y + hh - gap/2}, {props.wallThickness/2, gap/2}, 0);
+        CreateGoalBox({props.position.x - hw, props.position.y}, props.goalWidth, props.goalDepth, -1.0f);
+
+        // right split
+        CreateWall({props.position.x + hw - props.wallThickness/2, props.position.y - hh + gap/2}, {props.wallThickness/2, gap/2}, 0);
+        CreateWall({props.position.x + hw - props.wallThickness/2, props.position.y + hh - gap/2}, {props.wallThickness/2, gap/2}, 0);
+        CreateGoalBox({props.position.x + hw, props.position.y}, props.goalWidth, props.goalDepth, 1.0f);
+    } else {
+        CreateWall({props.position.x - hw + props.wallThickness/2, props.position.y}, {props.wallThickness/2, hh}, 0);
+        CreateWall({props.position.x + hw - props.wallThickness/2, props.position.y}, {props.wallThickness/2, hh}, 0);
+    }
     
-    // right wall
-    // -> split it up if goals should be included
-    if (hasGoals) {
-        float gap = hh - hgw;
-        CreateWall({position.x + hw - wallThickness/2, position.y - hh + gap/2}, {wallThickness/2, gap/2}, 0);
-        CreateWall({position.x + hw - wallThickness/2, position.y + hh - gap/2}, {wallThickness/2, gap/2}, 0);
-        CreateGoalBox({position.x + hw, position.y}, goalWidth, goalDepth, 1.0f);
-    } else CreateWall({position.x + hw - wallThickness/2, position.y}, {wallThickness/2, hh}, 0);
-    
-    // create the top and bottom walls
-    CreateWall({position.x, position.y - hh + wallThickness/2}, {hw, wallThickness/2}, 0);
-    CreateWall({position.x, position.y + hh - wallThickness/2}, {hw, wallThickness/2}, 0);
+    // top and bottom walls
+    CreateWall({props.position.x, props.position.y - hh + props.wallThickness/2}, {hw, props.wallThickness/2}, 0);
+    CreateWall({props.position.x, props.position.y + hh - props.wallThickness/2}, {hw, props.wallThickness/2}, 0);
 }
 
-void Arena::CreateRoundedWalls(float hw, float hh) {
-    // whether there should be goals extruded from the arena
-    bool extrudeGoals = (goalWidth > 0 && goalDepth > 0);
+void Arena::CreateRoundedWalls(float hw, float hh, float cornerRadius) {    
+    float ew = hw - cornerRadius;
+    float eh = hh - cornerRadius;
+    float hgw = props.goalWidth * 0.5f;
 
-    // variables
-    float ew = hw - cornerRadius; // adjusted width
-    float eh = hh - cornerRadius; // adjusted height
-    float hgw = goalWidth * 0.5f;
+    // check if we should add goal boxes
+    if (props.goalWidth > 0 && props.goalDepth > 0) {
+        float gap = eh - hgw;
 
-    // left wall
-    // -> split it up if goals should be included
-    if (extrudeGoals) {
-        float gap = eh - hgw;
-        CreateWall({position.x - hw + wallThickness/2, position.y - eh + gap/2}, {wallThickness/2, gap/2}, 0);
-        CreateWall({position.x - hw + wallThickness/2, position.y + eh - gap/2}, {wallThickness/2, gap/2}, 0);
-        CreateGoalBox({position.x - hw, position.y}, goalWidth, goalDepth, -1.0f);
-    } else CreateWall({position.x - hw + wallThickness/2, position.y}, {wallThickness/2, eh}, 0);
+        // left wall
+        CreateWall({props.position.x - hw + props.wallThickness/2, props.position.y - eh + gap/2}, {props.wallThickness/2, gap/2}, 0);
+        CreateWall({props.position.x - hw + props.wallThickness/2, props.position.y + eh - gap/2}, {props.wallThickness/2, gap/2}, 0);
+        CreateGoalBox({props.position.x - hw, props.position.y}, props.goalWidth, props.goalDepth, -1.0f);
+
+        // right wall
+        CreateWall({props.position.x + hw - props.wallThickness/2, props.position.y - eh + gap/2}, {props.wallThickness/2, gap/2}, 0);
+        CreateWall({props.position.x + hw - props.wallThickness/2, props.position.y + eh - gap/2}, {props.wallThickness/2, gap/2}, 0);
+        CreateGoalBox({props.position.x + hw, props.position.y}, props.goalWidth, props.goalDepth, 1.0f);
+    } 
     
-    // right wall
-    // -> split it up if goals should be included
-    if (extrudeGoals) {
-        float gap = eh - hgw;
-        CreateWall({position.x + hw - wallThickness/2, position.y - eh + gap/2}, {wallThickness/2, gap/2}, 0);
-        CreateWall({position.x + hw - wallThickness/2, position.y + eh - gap/2}, {wallThickness/2, gap/2}, 0);
-        CreateGoalBox({position.x + hw, position.y}, goalWidth, goalDepth, 1.0f);
-    } else CreateWall({position.x + hw - wallThickness/2, position.y}, {wallThickness/2, eh}, 0);
+    // otherwise
+    else {
+        CreateWall({props.position.x - hw + props.wallThickness/2, props.position.y}, {props.wallThickness/2, eh}, 0);
+        CreateWall({props.position.x + hw - props.wallThickness/2, props.position.y}, {props.wallThickness/2, eh}, 0);
+    }
     
-    // create the top and bottom walls
-    CreateWall({position.x, position.y - hh + wallThickness/2}, {ew, wallThickness/2}, 0);
-    CreateWall({position.x, position.y + hh - wallThickness/2}, {ew, wallThickness/2}, 0);
+    // top and bottom walls
+    CreateWall({props.position.x, props.position.y - hh + props.wallThickness/2}, {ew, props.wallThickness/2}, 0);
+    CreateWall({props.position.x, props.position.y + hh - props.wallThickness/2}, {ew, props.wallThickness/2}, 0);
     
-    // create the rounded corners
-    CreateCornerArc({position.x - hw + cornerRadius, position.y - hh + cornerRadius}, cornerRadius, B2_PI, B2_PI * 1.5f);
-    CreateCornerArc({position.x + hw - cornerRadius, position.y - hh + cornerRadius}, cornerRadius, B2_PI * 1.5f, B2_PI * 2.0f);
-    CreateCornerArc({position.x + hw - cornerRadius, position.y + hh - cornerRadius}, cornerRadius, 0, B2_PI * 0.5f);
-    CreateCornerArc({position.x - hw + cornerRadius, position.y + hh - cornerRadius}, cornerRadius, B2_PI * 0.5f, B2_PI);
+    // rounded corners
+    CreateCornerArc({props.position.x - hw + cornerRadius, props.position.y - hh + cornerRadius}, cornerRadius, B2_PI, B2_PI * 1.5f);
+    CreateCornerArc({props.position.x + hw - cornerRadius, props.position.y - hh + cornerRadius}, cornerRadius, B2_PI * 1.5f, B2_PI * 2.0f);
+    CreateCornerArc({props.position.x + hw - cornerRadius, props.position.y + hh - cornerRadius}, cornerRadius, 0, B2_PI * 0.5f);
+    CreateCornerArc({props.position.x - hw + cornerRadius, props.position.y + hh - cornerRadius}, cornerRadius, B2_PI * 0.5f, B2_PI);
 }
 
 void Arena::CreateGoalBox(b2Vec2 center, float width, float depth, float dir) {
-    float hw = width * 0.5f;    
-    CreateWall({center.x + dir * depth/2, center.y - hw - wallThickness/2}, {depth/2, wallThickness/2}, 0);
-    CreateWall({center.x + dir * (depth - wallThickness/2), center.y}, {wallThickness/2, hw}, 0);
-    CreateWall({center.x + dir * depth/2, center.y + hw + wallThickness/2}, {depth/2, wallThickness/2}, 0);
+    float hw = width * 0.5f;
+    CreateWall({center.x + dir * depth/2, center.y - hw - props.wallThickness/2}, {depth/2, props.wallThickness/2}, 0);
+    CreateWall({center.x + dir * (depth - props.wallThickness/2), center.y}, {props.wallThickness/2, hw}, 0);
+    CreateWall({center.x + dir * depth/2, center.y + hw + props.wallThickness/2}, {depth/2, props.wallThickness/2}, 0);
 }
 
 void Arena::CreateWall(b2Vec2 pos, b2Vec2 halfSize, float angle) {
@@ -113,7 +99,7 @@ void Arena::CreateWall(b2Vec2 pos, b2Vec2 halfSize, float angle) {
     def.position = pos;
     def.rotation = b2MakeRot(angle);
     
-    b2BodyId body = b2CreateBody(worldId, &def);
+    b2BodyId body = b2CreateBody(world.GetWorldId(), &def);
     wallBodies.push_back(body);
     
     b2ShapeDef shapeDef = b2DefaultShapeDef();
@@ -125,10 +111,10 @@ void Arena::CreateWall(b2Vec2 pos, b2Vec2 halfSize, float angle) {
 }
 
 void Arena::CreateCornerArc(b2Vec2 center, float radius, float startAngle, float endAngle) {
-    float angleStep = (endAngle - startAngle) / bevelSegments;
-    float midRadius = radius - wallThickness / 2.0f;
+    float angleStep = (endAngle - startAngle) / props.bevelSegments;
+    float midRadius = radius - props.wallThickness / 2.0f;
     
-    for (int i = 0; i < bevelSegments; ++i) {
+    for (int i = 0; i < props.bevelSegments; ++i) {
         float midAngle = startAngle + angleStep * (i + 0.5f);
         b2Vec2 segmentCenter = {
             center.x + cosf(midAngle) * midRadius,
@@ -137,46 +123,171 @@ void Arena::CreateCornerArc(b2Vec2 center, float radius, float startAngle, float
         
         float segmentLength = 2.0f * midRadius * sinf(angleStep * 0.5f);
         float segmentAngle = midAngle + B2_PI * 0.5f;
-        
-        CreateWall(segmentCenter, {segmentLength / 2.0f, wallThickness / 2.0f}, segmentAngle);
+        CreateWall(segmentCenter, {segmentLength / 2.0f, props.wallThickness / 2.0f}, segmentAngle);
     }
 }
 
-void Arena::Draw(Color wallColour, Color outlineColour, bool debugDraw) {
-    float hwp = world->MetersToPixels(size.x * 0.5f);
-    float hhp = world->MetersToPixels(size.y * 0.5f);
-    float xp = world->MetersToPixels(position.x);
-    float yp = world->MetersToPixels(position.y);
-    float crp = world->MetersToPixels(cornerRadius);
-    float wtp = world->MetersToPixels(wallThickness);
+void Arena::Draw(const RenderStyle& style) {
+    // convert measurements to pixel space
+    const float halfWidthPixels = world.MetersToPixels(props.size.x * 0.5f);
+    const float halfHeightPixels = world.MetersToPixels(props.size.y * 0.5f);
+    const float centerXPixels = world.MetersToPixels(props.position.x);
+    const float centerYPixels = world.MetersToPixels(props.position.y);
+    const float cornerRadiusPixels = world.MetersToPixels(props.cornerRadius);
+    const float wallThicknessPixels = world.MetersToPixels(props.wallThickness);
+    const int segments = std::clamp(props.bevelSegments * 4, 4, 32);
     
-    // draw outer arena
-    float minDim = std::min(hwp * 2, hhp * 2);
-    float normRadius = std::clamp((crp * 2) / minDim, 0.0f, 1.0f);
-    Rectangle outer = {xp - hwp, yp - hhp, hwp * 2, hhp * 2};
-    int segments = std::clamp(bevelSegments * 4, 4, 32);
-    DrawRectangleRounded(outer, normRadius, segments, wallColour);
+    // arena walls
+    const Rectangle outerRect = {
+        centerXPixels - halfWidthPixels, 
+        centerYPixels - halfHeightPixels, 
+        halfWidthPixels * 2, 
+        halfHeightPixels * 2
+    };
+    
+    // playing field
+    const Rectangle fieldRect = {
+        centerXPixels - halfWidthPixels + wallThicknessPixels, 
+        centerYPixels - halfHeightPixels + wallThicknessPixels, 
+        (halfWidthPixels * 2) - 2 * wallThicknessPixels, 
+        (halfHeightPixels * 2) - 2 * wallThicknessPixels
+    };
+    
+    // corner radii
+    const float outerMinDim = std::min(outerRect.width, outerRect.height);
+    const float outerNormalizedRadius = std::clamp(
+        cornerRadiusPixels / (outerMinDim * 0.5f),
+        0.0f, 1.0f
+    );
+    
+    const float innerMinDim = std::min(fieldRect.width, fieldRect.height);
+    const float innerCornerRadius = std::max(0.0f, cornerRadiusPixels - wallThicknessPixels);
+    const float innerNormalizedRadius = std::clamp(
+        innerCornerRadius / (innerMinDim * 0.5f), 
+        0.0f, 1.0f
+    );
+    
+    // draw arena
+    DrawRectangleRounded(outerRect, outerNormalizedRadius, segments, style.wallColour);
+    DrawRectangleRounded(fieldRect, innerNormalizedRadius, segments, style.fieldColour);
 
-    // debug visualization...
-    if (debugDraw) {
-        for (b2BodyId body : wallBodies) {
-            if (!b2Body_IsValid(body)) continue;
-            
-            b2Transform transform = b2Body_GetTransform(body);
-            int shapeCount = b2Body_GetShapeCount(body);
-            b2ShapeId shapes[shapeCount];
-            b2Body_GetShapes(body, shapes, shapeCount);
-            
-            for (int i = 0; i < shapeCount; ++i) {
-                if (b2Shape_GetType(shapes[i]) != b2_polygonShape) continue;
-                
-                b2Polygon poly = b2Shape_GetPolygon(shapes[i]);
-                for (int j = 0; j < poly.count; ++j) {
-                    b2Vec2 v1 = world->MetersToPixels(b2TransformPoint(transform, poly.vertices[j]));
-                    b2Vec2 v2 = world->MetersToPixels(b2TransformPoint(transform, poly.vertices[(j + 1) % poly.count]));
-                    DrawLineEx({v1.x, v1.y}, {v2.x, v2.y}, 2.0f, outlineColour);
-                }
-            }
-        }
-    }
+    DrawFieldMarkings(centerXPixels, centerYPixels, halfWidthPixels, halfHeightPixels, style);
+    if (props.goalWidth > 0 && props.goalDepth > 0)
+        DrawGoals(centerXPixels, centerYPixels, halfWidthPixels, wallThicknessPixels, style);
+}
+
+void Arena::DrawGoals(
+    float centerX,
+    float centerY,
+    float halfWidth,
+    float wallThickness,
+    const RenderStyle& style
+) {
+    const float goalWidthPixels = world.MetersToPixels(props.goalWidth);
+    const float goalDepthPixels = world.MetersToPixels(props.goalDepth);
+    const float halfGoalWidth = goalWidthPixels * 0.5f;
+    
+    // left goal (Team A)
+    const Rectangle leftOuter = {
+        centerX - halfWidth - goalDepthPixels,
+        centerY - halfGoalWidth - wallThickness,
+        goalDepthPixels + wallThickness,
+        goalWidthPixels + 2 * wallThickness
+    };
+    DrawRectangleRec(leftOuter, style.goalFrameColour);
+    
+    const Rectangle leftInner = {
+        centerX - halfWidth - goalDepthPixels + wallThickness,
+        centerY - halfGoalWidth,
+        goalDepthPixels,
+        goalWidthPixels
+    };
+    DrawRectangleRec(leftInner, Fade(style.teamA, style.goalInteriorAlpha));
+    
+    // left goal line
+    DrawRectangleRec({
+        centerX - halfWidth - style.goalLineWidth + wallThickness,
+        centerY - halfGoalWidth,
+        style.goalLineWidth,
+        goalWidthPixels
+    }, style.accentColour);
+    
+    // right goal (Team B)
+    const Rectangle rightOuter = {
+        centerX + halfWidth,
+        centerY - halfGoalWidth - wallThickness,
+        goalDepthPixels,
+        goalWidthPixels + 2 * wallThickness
+    };
+    DrawRectangleRec(rightOuter, style.goalFrameColour);
+    
+    const Rectangle rightInner = {
+        centerX + halfWidth - wallThickness,
+        centerY - halfGoalWidth,
+        goalDepthPixels,
+        goalWidthPixels
+    };
+    DrawRectangleRec(rightInner, Fade(style.teamB, style.goalInteriorAlpha));
+    
+    // right goal line
+    DrawRectangleRec({
+        centerX + halfWidth - wallThickness,
+        centerY - halfGoalWidth,
+        style.goalLineWidth,
+        goalWidthPixels
+    }, style.accentColour);
+}
+
+void Arena::DrawFieldMarkings(
+    float centerX,
+    float centerY,
+    float halfWidth,
+    float halfHeight,
+    const RenderStyle& style
+) {
+    const float wallThicknessPixels = world.MetersToPixels(props.wallThickness);
+    const float fieldLeft = centerX - halfWidth + wallThicknessPixels;
+    const float fieldRight = centerX + halfWidth - wallThicknessPixels;
+    const float fieldTop = centerY - halfHeight + wallThicknessPixels;
+    const float fieldBottom = centerY + halfHeight - wallThicknessPixels;
+    
+    // center line
+    DrawLineEx(
+        {centerX, fieldTop},
+        {centerX, fieldBottom},
+        style.thickLineThickness,
+        style.lineColour
+    );
+    
+    // center circle
+    const float centerRadiusPixels = world.MetersToPixels(style.centerCircleRadius);
+    DrawRing(
+        {centerX, centerY},
+        centerRadiusPixels - 1.0f,
+        centerRadiusPixels + 1.0f,
+        0, 360, 64,
+        style.lineColour
+    );
+    
+    // center spot
+    DrawCircleV({centerX, centerY}, style.centerSpotRadius, style.accentColour);
+    
+    // goal boxes
+    const float boxWidthPixels = world.MetersToPixels(style.goalBoxWidth);
+    const float boxHeightPixels = world.MetersToPixels(style.goalBoxHeight);
+    const float halfBoxHeight = boxHeightPixels * 0.5f;
+    
+    // left goal box
+    DrawRectangleLinesEx(
+        {fieldLeft, centerY - halfBoxHeight, boxWidthPixels, boxHeightPixels},
+        style.lineThickness,
+        style.lineColour
+    );
+    
+    // right goal box
+    DrawRectangleLinesEx(
+        {fieldRight - boxWidthPixels, centerY - halfBoxHeight, boxWidthPixels, boxHeightPixels},
+        style.lineThickness,
+        style.lineColour
+    );
 }

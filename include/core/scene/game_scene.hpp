@@ -6,20 +6,29 @@
 #include "core/entity/car.hpp"
 #include "core/entity/ball.hpp"
 #include "core/agent/agent.hpp"
+#include "core/vfx/render_style.hpp"
+#include <memory>
 
 class GameScene : public Scene {
 private:
     // physics world
-    World* world;
-    Arena* arena;
-   
+    std::unique_ptr<World> world;
+    RenderStyle renderStyle;
+
     // game objects
-    b2BodyId ballBody;
-    Car* playerCar;
-    Car* agentCar;
     CarProperties carProps;
-    Agent* agent;
-    Ball* ball;
+    std::unique_ptr<Car> playerCar;
+    std::unique_ptr<Car> agentCar;
+
+    // agent controller
+    std::unique_ptr<Agent> agent;
+
+    // ball
+    std::unique_ptr<Ball> ball;
+
+    // arena
+    ArenaProperties arenaProps;
+    std::unique_ptr<Arena> arena;
 
     b2Vec2 arenaPosPixels;
     b2Vec2 arenaSizePixels;
@@ -34,8 +43,9 @@ private:
     
     
 public:
-    GameScene();
-    ~GameScene();
+    GameScene() {};
+    ~GameScene() {};
+   
     void Load();
     void Update(float deltaTime);
     void FixedUpdate(float fixedDeltaTime);
@@ -46,8 +56,7 @@ public:
     };
     Observation GetObservation() const;
     float ComputeReward() const;
-    Agent* GetAgent() const { return agent; }
+    Agent& GetAgent() const { return *agent; }
     int GetTimer() const { return timer; }
     void ResetPositions();
-
 };

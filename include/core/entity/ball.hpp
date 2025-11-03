@@ -1,20 +1,20 @@
 #pragma once
 #include "box2d/box2d.h"
-#include "raylib.h"
+#include "raylib/raylib.h"
 #include "core/physics/world.hpp"
+#include "core/vfx/render_style.hpp"
 
 class Ball {
 private:
-    World* world;
-    const b2WorldId worldId;
-    b2BodyId bodyId;
+    World& world;
 
+    b2BodyId bodyId;
     float radius;
     float pixelRadius;
 
 public:
     Ball(
-        World* world, 
+        World& world, 
         b2Vec2 position, 
         float radius, 
         float friction=0.3f, 
@@ -22,7 +22,7 @@ public:
     );
     ~Ball();
     
-    // Reset ball to a position
+    // reset ball to a position
     void Reset(b2Vec2 position);
 
     // getters
@@ -33,5 +33,5 @@ public:
     inline float Angle() const { return b2Rot_GetAngle(this->Rotation()); }
     inline b2BodyId GetBodyId() const { return bodyId; }
     // drawing
-    void Draw(Color ballColour = WHITE, Color lineColour = BLACK);
+    void Draw(const RenderStyle& style);
 };

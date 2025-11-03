@@ -1,6 +1,7 @@
 #pragma once
 #include "box2d/box2d.h"
 #include "raylib/raylib.h"
+#include "core/vfx/render_style.hpp"
 #include "core/entity/car_properties.hpp"
 #include "core/entity/tire.hpp"
 #include "core/physics/world.hpp"
@@ -10,12 +11,12 @@
 class Car {
 private:
     // world reference
-    World* world;
+    World& world;
     const b2WorldId worldId;
 
     // car properties
     b2BodyId bodyId;
-    const CarProperties* props;
+    const CarProperties& props;
    
     // tire system
     std::vector<std::unique_ptr<Tire>> tires;
@@ -36,15 +37,15 @@ private:
 
 public:
     Car(
-        World* world,
-        const CarProperties* props,
+        World& world,
+        const CarProperties& props,
         b2Vec2 position,
         float angle = 0.0f
     );
     ~Car();
     
     void Update(float deltaTime);
-    void Draw(Color bodyColour, Color tireColour);
+    void Draw(const RenderStyle& style, int teamId);
     
     // input setters
     inline void SetDriving(float input) { driveInput = input; }
@@ -59,9 +60,9 @@ public:
     inline float Angle() const { return b2Rot_GetAngle(this->Rotation()); }
     inline float AngularVelocity() const { return b2Body_GetAngularVelocity(bodyId); }
     inline float CurrentBoost() const { return currentBoost; }
-    inline float CurrentBoostPercentage() const { return (currentBoost / props->maxBoostAmount) * 100.0f; }
+    inline float CurrentBoostPercentage() const { return (currentBoost / props.maxBoostAmount) * 100.0f; }
     inline bool IsBoosting() const { return isBoosting; }
-    inline const CarProperties* Properties() const { return props; }
+    inline const CarProperties& Properties() const { return props; }
     inline b2BodyId GetBodyId() const { return bodyId; }
     
     // tire access

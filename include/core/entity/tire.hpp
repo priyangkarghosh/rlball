@@ -24,7 +24,7 @@ public:
     );
     ~Tire() { b2DestroyBody(bodyId); };
 
-    void Update(float deltaTime, float driveInput, bool isBoosting, CarProperties* props);
+    void Update(float deltaTime, float driveInput, bool isBoosting, const CarProperties& props);
     
     inline b2Vec2 Position() const { return b2Body_GetPosition(bodyId); }
     inline b2Vec2 Velocity() const { return b2Body_GetLinearVelocity(bodyId); }

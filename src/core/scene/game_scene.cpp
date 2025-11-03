@@ -1,57 +1,11 @@
-#include "box2d/box2d.h"
-#include "raylib.h"
-#include "core/scene/scene.hpp"
 #include "core/scene/game_scene.hpp"
-#include "core/scene/menu_scene.hpp"
-#include "core/physics/world.hpp"
-#include "core/physics/arena.hpp"
-#include "core/entity/car.hpp"
-
-GameScene::GameScene() : 
-    world(nullptr), 
-    ball(nullptr),
-    playerCar(nullptr),
-    agentCar(nullptr),
-    agent(nullptr)
-{ }
-
-GameScene::~GameScene() {
-    // clean up arena
-    if (arena) {
-        delete arena;
-        arena = nullptr;
-    }
-
-    // clean up ball
-    if (ball) {
-        delete ball;
-        ball = nullptr;
-    }
-    
-    // clean up car
-    if (playerCar) {
-        delete playerCar;
-        playerCar = nullptr;
-    }
-
-    // clean up agent
-    if (agentCar) {
-        delete agentCar;
-        agentCar = nullptr;
-    }
-
-    // clean up world
-    if (world) {
-        delete world;
-        world = nullptr;
-    }
-}
 
 void GameScene::Load() {
     // Create the physics world
     // 4 substeps for stability, 50 pixels = 1 meter
-    this->world = new World();
-    
+    world = std::make_unique<World>();
+    renderStyle = RenderStyle();
+
     // Get the Box2D world ID
     b2WorldId worldId = world->GetWorldId();
     arenaPosPixels = {640.0f, 360.0f};
@@ -60,33 +14,34 @@ void GameScene::Load() {
     goalDepthPixels = 100.0f;
 
 
-    arena = new Arena(
-        this->world, 
-        world->PixelsToMeters(arenaPosPixels), 
-        world->PixelsToMeters(arenaSizePixels), 
-        world->PixelsToMeters(120.0f), 8, 
-        world->PixelsToMeters(goalWidthPixels), 
-        world->PixelsToMeters(goalDepthPixels)
-    );
+    // setup arena
+    arenaProps = {
+        .position = world->PixelsToMeters(b2Vec2{640.0f, 360.0f}),
+        .size = world->PixelsToMeters(b2Vec2{760.0f, 560.0f}),
+        .cornerRadius = world->PixelsToMeters(120.0f),
+        .bevelSegments = 8,
+        .goalWidth = world->PixelsToMeters(160.0f),
+        .goalDepth = world->PixelsToMeters(100.0f),
+        .wallThickness = 0.2f
+    };
+    arena = std::make_unique<Arena>(*world, arenaProps);
     
-    // Initialize car properties
-    carProps = CarProperties::Default();
+    // setup cars
+    carProps = CarProperties{};
+
+    b2Vec2 playerStartPos = world->PixelsToMeters(b2Vec2{400.0f, 300.0f});
+    playerCar = std::make_unique<Car>(*world, carProps, playerStartPos, 0);
+
+    b2Vec2 agentCarStartPos = world->PixelsToMeters(b2Vec2{600.0f, 300.0f});
+    agentCar = std::make_unique<Car>(*world, carProps, agentCarStartPos, 0);
     
-    // Create the player car at position (400, 300) pixels
-    b2Vec2 carStartPos = world->PixelsToMeters((b2Vec2){400.0f, 300.0f});
-    playerCar = new Car(world, &carProps, carStartPos, 0);
-    
-    // Create the agent car at a different start position (600, 300)
-    b2Vec2 agentCarStartPos = world->PixelsToMeters((b2Vec2){600.0f, 300.0f});
-    agentCar = new Car(world, &carProps, agentCarStartPos, 0);
-    
-    // Create the RL agent to control the agent car
-    agent = new Agent(agentCar);
+    // create the RL agent to control the agent car
+    agent = std::make_unique<Agent>(*agentCar);
     agent->SetActionRepeat(8);
     
-    // create theball
-    b2Vec2 ballStartPosition = world->PixelsToMeters((b2Vec2){640.0f, 360.0f});
-    ball = new Ball(world, ballStartPosition, world->PixelsToMeters(20.0f));
+    // create the ball
+    b2Vec2 ballStartPosition = world->PixelsToMeters(b2Vec2{640.0f, 360.0f});
+    ball = std::make_unique<Ball>(*world, ballStartPosition, world->PixelsToMeters(20.0f));
 }
 
 void GameScene::ResetPositions() {
@@ -113,42 +68,29 @@ void GameScene::Update(float deltaTime) {
     float driveInput = 0;
     float steerInput = 0;
     
-    // Drive controls (W/S or Up/Down)
-    if (IsKeyDown(KEY_W) || IsKeyDown(KEY_UP)) {
-        driveInput = 1.0f;
-    }
-    if (IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN)) {
-        driveInput = -1.0f;
-    }
+    // drive controls
+    if (IsKeyDown(KEY_W) || IsKeyDown(KEY_UP)) driveInput = 1.0f;
+    if (IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN)) driveInput = -1.0f;
     
-    // Steering controls (A/D or Left/Right)
-    if (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT)) {
-        steerInput = -1.0f;
-    }
-    if (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT)) {
-        steerInput = 1.0f;
-    }
+    // steering controls
+    if (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT)) steerInput = -1.0f;
+    if (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT)) steerInput = 1.0f;
     
     // Set car inputs
     playerCar->SetDriving(driveInput);
     playerCar->SetSteering(steerInput);
     playerCar->SetBoost(IsKeyDown(KEY_SPACE));
-    //playerCar->SetDrift(IsKeyDown(KEY_LEFT_SHIFT));
     
     // Update agent for its car
-    if (agent) {
-        agent->Update(deltaTime);
-    }
+    if (agent) agent->Update(deltaTime);
 }
 
 void GameScene::FixedUpdate(float fixedDeltaTime) {
-    // Update car physics
+    // update car physics
     playerCar->Update(fixedDeltaTime);
-    if (agentCar) {
-        agentCar->Update(fixedDeltaTime);
-    }
+    agentCar->Update(fixedDeltaTime);
     
-    // Step the physics world
+    // step the physics world
     world->Tick(fixedDeltaTime);
 
     b2Vec2 ballPosPixels = world->MetersToPixels(ball->Position());
@@ -181,7 +123,6 @@ void GameScene::FixedUpdate(float fixedDeltaTime) {
         timeAccumulator = 0;  // Reset accumulator
     }
     if (timer <= -10) {
-        
         Scene::LoadScene(new MenuScene());
     }   
 }
@@ -227,12 +168,12 @@ DrawRectangle(
 );
 
     // draw the arena
-    this->arena->Draw(GRAY, GREEN, true);
+    arena->Draw(renderStyle);
     
     // draw the diff cars
-    this->playerCar->Draw(RED, BLACK);
-    this->agentCar->Draw(GREEN, BLACK);
-    this->ball->Draw(WHITE, BLACK);
+    playerCar->Draw(renderStyle, 0);
+    agentCar->Draw(renderStyle, 1);
+    ball->Draw(renderStyle);
 
     // Draw UI
     DrawText("Controls:", 10, 10, 20, WHITE);
