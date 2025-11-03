@@ -119,7 +119,12 @@ void Car::Draw(const RenderStyle& style, int teamId) {
     Color tireHighlight = style.deriveTireColourFromBody
         ? ColorBrightness(tireColour, 0.4f)
         : style.tireHighlightColour;
-    
+
+    // boosting effect
+    if (this->isBoosting) {
+        DrawCircleV({carPosPixels.x, carPosPixels.y}, world.MetersToPixels(1.4f), ColorAlpha(ColorBrightness(bodyColour, 0.6f), 0.4f));
+    }
+
     // draw car body
     const auto& vertices = props.shape.vertices;
     if (vertices.size() >= 3) {
