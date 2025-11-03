@@ -1,12 +1,13 @@
 #pragma once
 #include "box2d/box2d.h"
-#include "raylib.h"
+#include "raylib/raylib.h"
 #include "core/physics/world.hpp"
+#include "core/entity/render_style.hpp"
 
 class Ball {
 private:
     World& world;
-    
+
     b2BodyId bodyId;
     float radius;
     float pixelRadius;
@@ -32,5 +33,5 @@ public:
     inline float Angle() const { return b2Rot_GetAngle(this->Rotation()); }
     
     // drawing
-    void Draw(Color ballColour = WHITE, Color lineColour = BLACK, float outlineWidth = 1.5f);
+    void Draw(const RenderStyle& style);
 };

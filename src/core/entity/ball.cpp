@@ -1,7 +1,4 @@
 #include "core/entity/ball.hpp"
-#include "box2d/box2d.h"
-#include "raylib.h"
-#include <cmath>
 
 Ball::Ball(
     World& world, 
@@ -37,29 +34,41 @@ Ball::~Ball() {
     if (b2Body_IsValid(bodyId)) b2DestroyBody(bodyId);
 }
 
-void Ball::Draw(Color ballColour, Color outlineColour, float outlineWidth) {
+void Ball::Draw(const RenderStyle& style) {
     b2Vec2 posPixels = world.MetersToPixels(this->Position());
     float angle = this->Angle();
     
+    Color ballColour = style.ballColour;
+    Color outlineColour = style.ballOutlineColour;
+    Color patternColor = style.ballPatternColour;
+    
     // shadow
-    DrawCircle(posPixels.x + 3, posPixels.y + 3, pixelRadius, Fade(BLACK, 0.3f));
+    DrawCircle(
+        posPixels.x + style.shadowOffset.x, 
+        posPixels.y + style.shadowOffset.y, 
+        pixelRadius, 
+        style.shadowColour
+    );
     
     // outline and main ball
-    DrawCircle(posPixels.x, posPixels.y, pixelRadius + outlineWidth, outlineColour);
+    DrawCircle(posPixels.x, posPixels.y, pixelRadius + style.ballOutlineWidth, outlineColour);
     DrawCircle(posPixels.x, posPixels.y, pixelRadius, ballColour);
     
     // center dot
-    DrawCircle(posPixels.x, posPixels.y, pixelRadius * 0.2f, ColorBrightness(ballColour, -0.6f));
+    DrawCircle(
+        posPixels.x, 
+        posPixels.y, 
+        pixelRadius * style.ballCenterDotSize, 
+        ColorBrightness(ballColour, -0.6f)
+    );
     
     // rotating chevron pattern
-    const int NUM_CHEVRONS = 4;
-    const float CHEVRON_DISTANCE = pixelRadius * 0.6f;
-    const float ARM_LENGTH = pixelRadius * 0.3f;
+    const float CHEVRON_DISTANCE = pixelRadius * style.ballChevronDistance;
+    const float ARM_LENGTH = pixelRadius * style.ballChevronArmLength;
     const float ARM_ANGLE = PI / 4.0f;
-    Color patternColor = ColorBrightness(ballColour, -0.3f);
     
-    for (int i = 0; i < NUM_CHEVRONS; ++i) {
-        float chevronAngle = angle + (i * 2.0f * PI / NUM_CHEVRONS);
+    for (int i = 0; i < style.ballChevronCount; ++i) {
+        float chevronAngle = angle + (i * 2.0f * PI / style.ballChevronCount);
         
         Vector2 chevronCenter = {
             posPixels.x + cosf(chevronAngle) * CHEVRON_DISTANCE,
@@ -76,7 +85,7 @@ void Ball::Draw(Color ballColour, Color outlineColour, float outlineWidth) {
             chevronCenter.y + sinf(chevronAngle + ARM_ANGLE) * ARM_LENGTH
         };
         
-        DrawLineEx(leftArm, chevronCenter, 3.0f, patternColor);
-        DrawLineEx(chevronCenter, rightArm, 3.0f, patternColor);
+        DrawLineEx(leftArm, chevronCenter, style.ballChevronThickness, patternColor);
+        DrawLineEx(chevronCenter, rightArm, style.ballChevronThickness, patternColor);
     }
 }

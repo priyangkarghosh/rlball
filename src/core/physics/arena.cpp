@@ -169,8 +169,8 @@ void Arena::Draw(const RenderStyle& style) {
     );
     
     // draw arena
-    DrawRectangleRounded(outerRect, outerNormalizedRadius, segments, style.wallColor);
-    DrawRectangleRounded(fieldRect, innerNormalizedRadius, segments, style.fieldColor);
+    DrawRectangleRounded(outerRect, outerNormalizedRadius, segments, style.wallColour);
+    DrawRectangleRounded(fieldRect, innerNormalizedRadius, segments, style.fieldColour);
 
     DrawFieldMarkings(centerXPixels, centerYPixels, halfWidthPixels, halfHeightPixels, style);
     if (props.goalWidth > 0 && props.goalDepth > 0)
@@ -188,14 +188,14 @@ void Arena::DrawGoals(
     const float goalDepthPixels = world.MetersToPixels(props.goalDepth);
     const float halfGoalWidth = goalWidthPixels * 0.5f;
     
-    // left goal
+    // left goal (Team A)
     const Rectangle leftOuter = {
         centerX - halfWidth - goalDepthPixels,
         centerY - halfGoalWidth - wallThickness,
         goalDepthPixels + wallThickness,
         goalWidthPixels + 2 * wallThickness
     };
-    DrawRectangleRec(leftOuter, style.goalFrameColor);
+    DrawRectangleRec(leftOuter, style.goalFrameColour);
     
     const Rectangle leftInner = {
         centerX - halfWidth - goalDepthPixels + wallThickness,
@@ -203,7 +203,7 @@ void Arena::DrawGoals(
         goalDepthPixels,
         goalWidthPixels
     };
-    DrawRectangleRec(leftInner, RED);
+    DrawRectangleRec(leftInner, Fade(style.teamA, style.goalInteriorAlpha));
     
     // left goal line
     DrawRectangleRec({
@@ -211,16 +211,16 @@ void Arena::DrawGoals(
         centerY - halfGoalWidth,
         style.goalLineWidth,
         goalWidthPixels
-    }, YELLOW);
+    }, style.accentColour);
     
-    // right goal
+    // right goal (Team B)
     const Rectangle rightOuter = {
         centerX + halfWidth,
         centerY - halfGoalWidth - wallThickness,
         goalDepthPixels,
         goalWidthPixels + 2 * wallThickness
     };
-    DrawRectangleRec(rightOuter, style.goalFrameColor);
+    DrawRectangleRec(rightOuter, style.goalFrameColour);
     
     const Rectangle rightInner = {
         centerX + halfWidth - wallThickness,
@@ -228,7 +228,7 @@ void Arena::DrawGoals(
         goalDepthPixels,
         goalWidthPixels
     };
-    DrawRectangleRec(rightInner, GREEN);
+    DrawRectangleRec(rightInner, Fade(style.teamB, style.goalInteriorAlpha));
     
     // right goal line
     DrawRectangleRec({
@@ -236,7 +236,7 @@ void Arena::DrawGoals(
         centerY - halfGoalWidth,
         style.goalLineWidth,
         goalWidthPixels
-    }, YELLOW);
+    }, style.accentColour);
 }
 
 void Arena::DrawFieldMarkings(
@@ -257,7 +257,7 @@ void Arena::DrawFieldMarkings(
         {centerX, fieldTop},
         {centerX, fieldBottom},
         style.thickLineThickness,
-        style.lineColor
+        style.lineColour
     );
     
     // center circle
@@ -267,11 +267,11 @@ void Arena::DrawFieldMarkings(
         centerRadiusPixels - 1.0f,
         centerRadiusPixels + 1.0f,
         0, 360, 64,
-        style.lineColor
+        style.lineColour
     );
     
     // center spot
-    DrawCircleV({centerX, centerY}, style.centerSpotRadius, style.accentColor);
+    DrawCircleV({centerX, centerY}, style.centerSpotRadius, style.accentColour);
     
     // goal boxes
     const float boxWidthPixels = world.MetersToPixels(style.goalBoxWidth);
@@ -282,13 +282,13 @@ void Arena::DrawFieldMarkings(
     DrawRectangleLinesEx(
         {fieldLeft, centerY - halfBoxHeight, boxWidthPixels, boxHeightPixels},
         style.lineThickness,
-        style.lineColor
+        style.lineColour
     );
     
     // right goal box
     DrawRectangleLinesEx(
         {fieldRight - boxWidthPixels, centerY - halfBoxHeight, boxWidthPixels, boxHeightPixels},
         style.lineThickness,
-        style.lineColor
+        style.lineColour
     );
 }

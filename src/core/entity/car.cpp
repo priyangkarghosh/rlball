@@ -1,9 +1,4 @@
-#include "stdio.h"
-#include "box2d/box2d.h"
 #include "core/entity/car.hpp"
-#include "core/entity/tire.hpp"
-#include <cmath>
-
 #define EPSILON 1e-5f
 
 Car::Car(
@@ -110,13 +105,20 @@ void Car::ApplyBoost(float deltaTime) {
     isBoosting = (currentBoost > 0.0f);
 }
 
-void Car::Draw(Color bodyColour, Color tireColour, float outlineWidth) {
+void Car::Draw(const RenderStyle& style, int teamId) {
     b2Vec2 carPosPixels = world.MetersToPixels(this->Position());
     float carAngle = this->Angle();
     float cosAngle = cosf(carAngle);
     float sinAngle = sinf(carAngle);
     
-    const Vector2 SHADOW_OFFSET = {2.0f, 2.0f};
+    // determine team color
+    Color bodyColour = (teamId == 0) ? style.teamA : style.teamB;
+    Color tireColour = style.deriveTireColourFromBody 
+        ? ColorBrightness(bodyColour, style.tireColourDarkenAmount)
+        : style.tireColour;
+    Color tireHighlight = style.deriveTireColourFromBody
+        ? ColorBrightness(tireColour, 0.4f)
+        : style.tireHighlightColour;
     
     // draw car body
     const auto& vertices = props.shape.vertices;
@@ -134,17 +136,17 @@ void Car::Draw(Color bodyColour, Color tireColour, float outlineWidth) {
             };
             
             shadowVertices[i] = {
-                screenVertices[i].x + SHADOW_OFFSET.x,
-                screenVertices[i].y + SHADOW_OFFSET.y
+                screenVertices[i].x + style.shadowOffset.x,
+                screenVertices[i].y + style.shadowOffset.y
             };
         }
         
-        DrawTriangleFan(shadowVertices, vertices.size(), Fade(BLACK, 0.3f));
+        DrawTriangleFan(shadowVertices, vertices.size(), style.shadowColour);
         DrawTriangleFan(screenVertices, vertices.size(), bodyColour);
         
         for (size_t i = 0; i < vertices.size(); ++i) {
             size_t nextIndex = (i + 1) % vertices.size();
-            DrawLineEx(screenVertices[i], screenVertices[nextIndex], outlineWidth, BLACK);
+            DrawLineEx(screenVertices[i], screenVertices[nextIndex], style.carOutlineWidth, style.outlineColour);
         }
         
         delete[] screenVertices;
@@ -155,20 +157,23 @@ void Car::Draw(Color bodyColour, Color tireColour, float outlineWidth) {
     float tireWidthPixels = world.MetersToPixels(props.tireWidth);
     float tireHeightPixels = world.MetersToPixels(props.tireHeight);
     Vector2 tireOrigin = {tireWidthPixels / 2, tireHeightPixels / 2};
-    Vector2 outlineOrigin = {tireOrigin.x + outlineWidth * 0.5f, tireOrigin.y + outlineWidth * 0.5f};
+    Vector2 outlineOrigin = {tireOrigin.x + style.tireOutlineWidth * 0.5f, tireOrigin.y + style.tireOutlineWidth * 0.5f};
     
     for (size_t i = 0; i < tires.size(); ++i) {
         b2Vec2 tirePosPixels = world.MetersToPixels(tires[i]->Position());
         float tireAngleDeg = tires[i]->Angle() * RAD2DEG;
         
         Rectangle tireRect = {tirePosPixels.x, tirePosPixels.y, tireWidthPixels, tireHeightPixels};
-        Rectangle outlineRect = {tirePosPixels.x, tirePosPixels.y, tireWidthPixels + outlineWidth, tireHeightPixels + outlineWidth};
-        Rectangle highlightRect = {tirePosPixels.x, tirePosPixels.y, tireWidthPixels * 0.3f, tireHeightPixels * 0.3f};
-        Rectangle shadowRect = {tirePosPixels.x + SHADOW_OFFSET.x, tirePosPixels.y + SHADOW_OFFSET.y, tireWidthPixels, tireHeightPixels};
+        Rectangle outlineRect = {tirePosPixels.x, tirePosPixels.y, tireWidthPixels + style.tireOutlineWidth, tireHeightPixels + style.tireOutlineWidth};
+        Rectangle shadowRect = {tirePosPixels.x + style.shadowOffset.x, tirePosPixels.y + style.shadowOffset.y, tireWidthPixels, tireHeightPixels};
         
-        DrawRectanglePro(shadowRect, tireOrigin, tireAngleDeg, Fade(BLACK, 0.35f));
-        DrawRectanglePro(outlineRect, outlineOrigin, tireAngleDeg, BLACK);
+        DrawRectanglePro(shadowRect, tireOrigin, tireAngleDeg, Fade(BLACK, style.tireShadowAlpha));
+        DrawRectanglePro(outlineRect, outlineOrigin, tireAngleDeg, style.outlineColour);
         DrawRectanglePro(tireRect, tireOrigin, tireAngleDeg, tireColour);
-        DrawRectanglePro(highlightRect, tireOrigin, tireAngleDeg, ColorBrightness(tireColour, 0.4f));
+        
+        if (style.showTireHighlights) {
+            Rectangle highlightRect = {tirePosPixels.x, tirePosPixels.y, tireWidthPixels * 0.3f, tireHeightPixels * 0.3f};
+            DrawRectanglePro(highlightRect, tireOrigin, tireAngleDeg, tireHighlight);
+        }
     }
 }

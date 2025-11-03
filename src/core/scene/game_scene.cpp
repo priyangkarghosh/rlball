@@ -77,9 +77,9 @@ void GameScene::Draw() {
     arena->Draw(renderStyle);
     
     // draw the diff cars
-    playerCar->Draw(RED, BLACK);
-    agentCar->Draw(GREEN, BLACK);
-    ball->Draw(WHITE, BLACK);
+    playerCar->Draw(renderStyle, 0);
+    agentCar->Draw(renderStyle, 1);
+    ball->Draw(renderStyle);
 
     // Draw UI
     DrawText("Controls:", 10, 10, 20, WHITE);
