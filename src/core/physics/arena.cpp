@@ -2,11 +2,9 @@
 
 Arena::Arena(
     const World& world, 
-    const ArenaProperties& props,
-    const ArenaStyle& style
+    const ArenaProperties& props
 ) : world(world),
-    props(props),
-    style(style)
+    props(props)
 {
     CreateBoundaries();
 }
@@ -129,7 +127,7 @@ void Arena::CreateCornerArc(b2Vec2 center, float radius, float startAngle, float
     }
 }
 
-void Arena::Draw() {
+void Arena::Draw(const RenderStyle& style) {
     // convert measurements to pixel space
     const float halfWidthPixels = world.MetersToPixels(props.size.x * 0.5f);
     const float halfHeightPixels = world.MetersToPixels(props.size.y * 0.5f);
@@ -174,16 +172,17 @@ void Arena::Draw() {
     DrawRectangleRounded(outerRect, outerNormalizedRadius, segments, style.wallColor);
     DrawRectangleRounded(fieldRect, innerNormalizedRadius, segments, style.fieldColor);
 
-    DrawFieldMarkings(centerXPixels, centerYPixels, halfWidthPixels, halfHeightPixels);
+    DrawFieldMarkings(centerXPixels, centerYPixels, halfWidthPixels, halfHeightPixels, style);
     if (props.goalWidth > 0 && props.goalDepth > 0)
-        DrawGoals(centerXPixels, centerYPixels, halfWidthPixels, wallThicknessPixels);
+        DrawGoals(centerXPixels, centerYPixels, halfWidthPixels, wallThicknessPixels, style);
 }
 
 void Arena::DrawGoals(
     float centerX,
     float centerY,
     float halfWidth,
-    float wallThickness
+    float wallThickness,
+    const RenderStyle& style
 ) {
     const float goalWidthPixels = world.MetersToPixels(props.goalWidth);
     const float goalDepthPixels = world.MetersToPixels(props.goalDepth);
@@ -244,7 +243,8 @@ void Arena::DrawFieldMarkings(
     float centerX,
     float centerY,
     float halfWidth,
-    float halfHeight
+    float halfHeight,
+    const RenderStyle& style
 ) {
     const float wallThicknessPixels = world.MetersToPixels(props.wallThickness);
     const float fieldLeft = centerX - halfWidth + wallThicknessPixels;

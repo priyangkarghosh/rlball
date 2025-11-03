@@ -4,7 +4,8 @@ void GameScene::Load() {
     // Create the physics world
     // 4 substeps for stability, 50 pixels = 1 meter
     world = std::make_unique<World>();
-    
+    renderStyle = RenderStyle();
+
     // Get the Box2D world ID
     b2WorldId worldId = world->GetWorldId();
 
@@ -18,8 +19,7 @@ void GameScene::Load() {
         .goalDepth = world->PixelsToMeters(100.0f),
         .wallThickness = 0.2f
     };
-    arenaStyle = ArenaStyle();
-    arena = std::make_unique<Arena>(*world, arenaProps, arenaStyle);
+    arena = std::make_unique<Arena>(*world, arenaProps);
     
     // setup cars
     carProps = CarProperties{};
@@ -74,7 +74,7 @@ void GameScene::Draw() {
     ClearBackground(DARKGRAY);
     
     // draw the arena
-    arena->Draw();
+    arena->Draw(renderStyle);
     
     // draw the diff cars
     playerCar->Draw(RED, BLACK);

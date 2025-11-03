@@ -6,13 +6,15 @@
 #include "core/entity/car.hpp"
 #include "core/entity/ball.hpp"
 #include "core/agent/agent.hpp"
+#include "core/entity/render_style.hpp"
 #include <memory>
 
 class GameScene : public Scene {
 private:
     // physics world
     std::unique_ptr<World> world;
-   
+    RenderStyle renderStyle;
+
     // game objects
     CarProperties carProps;
     std::unique_ptr<Car> playerCar;
@@ -26,7 +28,6 @@ private:
 
     // arena
     ArenaProperties arenaProps;
-    ArenaStyle arenaStyle;
     std::unique_ptr<Arena> arena;
 
 public:
