@@ -54,14 +54,19 @@ void GameScene::Load() {
     
     // Get the Box2D world ID
     b2WorldId worldId = world->GetWorldId();
+    arenaPosPixels = {640.0f, 360.0f};
+    arenaSizePixels = {760.0f, 560.0f};
+    goalWidthPixels = 160.0f;
+    goalDepthPixels = 100.0f;
+
 
     arena = new Arena(
         this->world, 
-        world->PixelsToMeters((b2Vec2){640.0f, 360.0f}), 
-        world->PixelsToMeters((b2Vec2){760.0f, 560.0f}), 
+        world->PixelsToMeters(arenaPosPixels), 
+        world->PixelsToMeters(arenaSizePixels), 
         world->PixelsToMeters(120.0f), 8, 
-        world->PixelsToMeters(160.0f), 
-        world->PixelsToMeters(100.0f)
+        world->PixelsToMeters(goalWidthPixels), 
+        world->PixelsToMeters(goalDepthPixels)
     );
     
     // Initialize car properties
@@ -83,6 +88,25 @@ void GameScene::Load() {
     b2Vec2 ballStartPosition = world->PixelsToMeters((b2Vec2){640.0f, 360.0f});
     ball = new Ball(world, ballStartPosition, world->PixelsToMeters(20.0f));
 }
+
+void GameScene::ResetPositions() {
+    // Reset Ball
+    b2Body_SetTransform(ball->GetBodyId(), world->PixelsToMeters((b2Vec2){640.0f, 360.0f}), b2MakeRot(0));
+    b2Body_SetLinearVelocity(ball->GetBodyId(), {0, 0});
+    b2Body_SetAngularVelocity(ball->GetBodyId(), 0);
+
+    // Reset Player Car
+    b2Body_SetTransform(playerCar->GetBodyId(), world->PixelsToMeters((b2Vec2){400.0f, 300.0f}), b2MakeRot(0));
+    b2Body_SetLinearVelocity(playerCar->GetBodyId(), {0, 0});
+    b2Body_SetAngularVelocity(playerCar->GetBodyId(), 0);
+
+    // Reset Agent Car
+    b2Body_SetTransform(agentCar->GetBodyId(), world->PixelsToMeters((b2Vec2){600.0f, 300.0f}), b2MakeRot(3.14159f));
+    b2Body_SetLinearVelocity(agentCar->GetBodyId(), {0, 0});
+    b2Body_SetAngularVelocity(agentCar->GetBodyId(), 0);
+}
+
+
 
 void GameScene::Update(float deltaTime) {
     // Handle input for the player car
@@ -126,11 +150,82 @@ void GameScene::FixedUpdate(float fixedDeltaTime) {
     
     // Step the physics world
     world->Tick(fixedDeltaTime);
+
+    b2Vec2 ballPosPixels = world->MetersToPixels(ball->Position());
+    b2Vec2 ballPos = world->MetersToPixels(ball->Position());
+
+    // Left goal (red)
+    if (ballPos.x >= arenaPosPixels.x - arenaSizePixels.x / 2 &&
+        ballPos.x <= arenaPosPixels.x - arenaSizePixels.x / 2 + (goalDepthPixels/4) &&
+        ballPos.y >= arenaPosPixels.y - goalWidthPixels / 2 &&
+        ballPos.y <= arenaPosPixels.y + goalWidthPixels / 2)
+    {
+        rightScore++;
+        ResetPositions();
+    }
+
+    // Right goal (blue)
+    if (ballPos.x >= arenaPosPixels.x + arenaSizePixels.x / 2 &&
+        ballPos.x <= arenaPosPixels.x + arenaSizePixels.x / 2 + goalDepthPixels &&
+        ballPos.y >= arenaPosPixels.y - goalWidthPixels / 2 &&
+        ballPos.y <= arenaPosPixels.y + goalWidthPixels / 2)
+    {
+        leftScore++;
+        ResetPositions();
+    }
+
+    //Timer Updater
+    timeAccumulator += fixedDeltaTime;
+    if (timeAccumulator >= 1.0f) {
+        timer--;  // Decrement timer
+        timeAccumulator = 0;  // Reset accumulator
+    }
+    if (timer <= -10) {
+        
+        Scene::LoadScene(new MenuScene());
+    }   
 }
 
 void GameScene::Draw() {
     ClearBackground(DARKGRAY);
     
+    //draw scores
+    DrawText(TextFormat("Red: %d", leftScore), 1280/2-100  , 50, 30, RED);
+    DrawText(TextFormat("Blue: %d", rightScore), 1280/2, 50, 30, BLUE);
+    
+   // Time display (clamped)
+    int displayTime = timer > 0 ? timer : 0;
+    DrawText(TextFormat("Time left: %d", displayTime), 1280/2 - 100, 20, 30, GREEN);
+
+   if (timer <= 0) {
+        // Calculate x position to center text based on text width
+        if (leftScore > rightScore) {
+            DrawText("Red Wins", 1280/2 - 100, 180, 50, ORANGE);
+        } else if (rightScore > leftScore) {
+            DrawText("Blue Wins", 1280/2 - 100, 180, 50, ORANGE);
+        } else {
+            DrawText("It's a Draw!", 1280/2 - 120, 180, 50, ORANGE);
+        }
+    }
+
+    // Draw left goal (red)
+DrawRectangle(
+    arenaPosPixels.x - arenaSizePixels.x / 2 - goalDepthPixels,  
+    arenaPosPixels.y - goalWidthPixels / 2,                   
+    goalDepthPixels,                                            
+    goalWidthPixels,                                            
+    RED
+);
+
+// Draw right goal (blue)
+DrawRectangle(
+    arenaPosPixels.x + arenaSizePixels.x / 2,               
+    arenaPosPixels.y - goalWidthPixels / 2,                  
+    goalDepthPixels,                                      
+    goalWidthPixels,                                
+    BLUE
+);
+
     // draw the arena
     this->arena->Draw(GRAY, GREEN, true);
     
@@ -154,4 +249,23 @@ void GameScene::Draw() {
     // Draw speed
     float speed = playerCar->Speed();
     DrawText(TextFormat("Speed: %.1f m/s", speed), 10, 200, 18, WHITE);
+}
+
+GameScene::Observation GameScene::GetObservation() const {
+    b2Vec2 agentPos = agentCar->Position();
+    b2Vec2 ballPos = ball->Position();
+    Observation obs;
+    obs.agent_x = agentPos.x;
+    obs.agent_y = agentPos.y;
+    obs.ball_x = ballPos.x;
+    obs.ball_y = ballPos.y;
+    return obs;
+}
+
+float GameScene::ComputeReward() const {
+    // simple shaping: encourage getting close to ball
+    b2Vec2 agentPos = agentCar->Position();
+    b2Vec2 ballPos = ball->Position();
+    float dist = b2Distance(agentPos, ballPos);
+    return -dist;
 }

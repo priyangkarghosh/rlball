@@ -156,8 +156,8 @@ void Arena::Draw(Color wallColour, Color outlineColour, bool debugDraw) {
     Rectangle outer = {xp - hwp, yp - hhp, hwp * 2, hhp * 2};
     int segments = std::clamp(bevelSegments * 4, 4, 32);
     DrawRectangleRounded(outer, normRadius, segments, wallColour);
-    
-    // debug visualization
+
+    // debug visualization...
     if (debugDraw) {
         for (b2BodyId body : wallBodies) {
             if (!b2Body_IsValid(body)) continue;

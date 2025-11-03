@@ -21,12 +21,33 @@ private:
     Agent* agent;
     Ball* ball;
 
+    b2Vec2 arenaPosPixels;
+    b2Vec2 arenaSizePixels;
+    float goalWidthPixels;
+    float goalDepthPixels;
+
+    // game stats
+    int leftScore =  0;
+    int rightScore = 0;
+    int timer = 10;
+    float timeAccumulator = 0;
+    
+    
 public:
     GameScene();
     ~GameScene();
-   
     void Load();
     void Update(float deltaTime);
     void FixedUpdate(float fixedDeltaTime);
     void Draw();
+    struct Observation {
+        float agent_x, agent_y;
+        float ball_x, ball_y;
+    };
+    Observation GetObservation() const;
+    float ComputeReward() const;
+    Agent* GetAgent() const { return agent; }
+    int GetTimer() const { return timer; }
+    void ResetPositions();
+
 };
