@@ -7,9 +7,11 @@ Car::Car(
     b2Vec2 position, 
     float angle
 ) : world(world),
-    worldId(world.GetWorldId()),
     props(props) 
 {
+    // get world id
+    b2WorldId worldId = world.GetWorldId();
+
     // create dynamic body
     b2BodyDef bodyDef = b2DefaultBodyDef();
     bodyDef.type = b2_dynamicBody;
@@ -43,7 +45,7 @@ Car::Car(
         b2Vec2 tirePosition = b2Body_GetWorldPoint(bodyId, config.position);
         float tireAngle = b2Rot_GetAngle(b2Body_GetRotation(bodyId));
         auto tire = std::make_unique<Tire>(
-            worldId, 
+            world,
             tirePosition, 
             tireAngle,                
             props.tireWidth, 

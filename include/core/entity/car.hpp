@@ -12,7 +12,6 @@ class Car {
 private:
     // world reference
     World& world;
-    const b2WorldId worldId;
 
     // car properties
     b2BodyId bodyId;

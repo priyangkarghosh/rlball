@@ -49,15 +49,12 @@ void GameScene::ResetPositions() {
     b2Body_SetLinearVelocity(ball->GetBodyId(), {0, 0});
     b2Body_SetAngularVelocity(ball->GetBodyId(), 0);
 
-    // Reset Player Car
-    b2Body_SetTransform(playerCar->GetBodyId(), world->PixelsToMeters((b2Vec2){400.0f, 300.0f}), b2MakeRot(0));
-    b2Body_SetLinearVelocity(playerCar->GetBodyId(), {0, 0});
-    b2Body_SetAngularVelocity(playerCar->GetBodyId(), 0);
+    // reset player cars
+    b2Vec2 playerStartPos = world->PixelsToMeters(b2Vec2{400.0f, 300.0f});
+    playerCar = std::make_unique<Car>(*world, carProps, playerStartPos, 0);
 
-    // Reset Agent Car
-    b2Body_SetTransform(agentCar->GetBodyId(), world->PixelsToMeters((b2Vec2){600.0f, 300.0f}), b2MakeRot(3.14159f));
-    b2Body_SetLinearVelocity(agentCar->GetBodyId(), {0, 0});
-    b2Body_SetAngularVelocity(agentCar->GetBodyId(), 0);
+    b2Vec2 agentCarStartPos = world->PixelsToMeters(b2Vec2{600.0f, 300.0f});
+    agentCar = std::make_unique<Car>(*world, carProps, agentCarStartPos, 0);
 }
 
 void GameScene::Update(float deltaTime) {

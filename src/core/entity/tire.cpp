@@ -7,21 +7,21 @@
 #define EPSILON 1e-5f
 
 Tire::Tire(
-    const b2WorldId worldId,
+    World& world,
     b2Vec2 position, 
     float angle,
     float width, 
     float height,
     bool steerable
-) : worldId(worldId),
-    steerable(steerable)
+) : world(world),
+    steerable(steerable) 
 {
     // create dynamic body
     b2BodyDef bodyDef = b2DefaultBodyDef();
     bodyDef.type = b2_dynamicBody;
     bodyDef.position = position;
     bodyDef.rotation = b2MakeRot(angle);
-    this->bodyId = b2CreateBody(worldId, &bodyDef);
+    this->bodyId = b2CreateBody(world.GetWorldId(), &bodyDef);
    
     // create tire shape
     b2Polygon hitbox = b2MakeBox(width / 2.0f, height / 2.0f);

@@ -1,11 +1,12 @@
 #pragma once
 #include "box2d/box2d.h"
 #include "core/entity/car_properties.hpp"
+#include "core/physics/world.hpp"
 
 class Tire {
 private:
     // physics bodies
-    const b2WorldId worldId;
+    const World& world;
 
     // vars
     float targetSpeed = 0.0;
@@ -15,7 +16,7 @@ public:
     bool steerable;
 
     Tire(
-        const b2WorldId worldId, 
+        World& world,
         b2Vec2 position, 
         float angle=0.0f,
         float width=0.2f, 
