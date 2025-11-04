@@ -22,18 +22,62 @@ private:
     const World& world;
     const ArenaProperties& props;
     std::vector<b2BodyId> wallBodies;
+
+    enum class Side { Left = -1, Right = 1 };
+    struct Layout {
+        float hw, hh;           // half width/height
+        float ew, eh;           // effective width/height
+        float hgw;              // half goal width
+        float cornerRadius;
+        b2Vec2 center;
+    };
+    Layout ComputeLayout() const;
     
+    // wall creation
     void CreateBoundaries();
-    void CreateStraightWalls(float halfWidth, float halfHeight, float cornerRadius);
-    void CreateRoundedWalls(float halfWidth, float halfHeight, float cornerRadius);
-    void CreateGoalBox(b2Vec2 center, float width, float depth, float dir);
+    void CreateSideWalls(const Layout& layout, bool hasGoals);
+    void CreateTopBottomWalls(const Layout& layout, bool rounded);
+    void CreateGoalBox(b2Vec2 center, Side side);
     void CreateWall(b2Vec2 pos, b2Vec2 halfSize, float angle);
     void CreateCornerArc(b2Vec2 center, float radius, float startAngle, float endAngle);
-    void DrawGoals(float centerX, float centerY, float halfWidth, float wallThickness, const RenderStyle& style);
-    void DrawFieldMarkings(float centerX, float centerY, float halfWidth, float halfHeight, const RenderStyle& style);
-
+    void CreateCorners(const Layout& layout);
+    
+    // cached rendering data
+    struct RenderCache {
+        Rectangle outerRect;
+        Rectangle fieldRect;
+        float outerRadius;
+        float innerRadius;
+        int segments;
+        
+        struct GoalGeometry {
+            Rectangle outer;
+            Rectangle inner;
+            Rectangle goalLine;
+            Vector2 textPos;
+        };
+        GoalGeometry leftGoal;
+        GoalGeometry rightGoal;
+        
+        struct FieldBounds {
+            float left, right, top, bottom;
+        } field;
+        
+        float centerRadius;
+        float goalBoxWidth;
+        float goalBoxDepth;
+    };
+    mutable RenderCache renderCache;
+    mutable bool cacheValid = false;
+    
+    // internal rendering related methods
+    void UpdateRenderCache(const RenderStyle& style) const;
+    void DrawGoal(const RenderCache::GoalGeometry& goal, Color teamColor, const RenderStyle& style, int score) const;
+    void DrawFieldMarkings(const RenderCache& cache, const RenderStyle& style) const;
+    
 public:
     Arena(const World& world, const ArenaProperties& props);
     ~Arena();
-    void Draw(const RenderStyle& style);
+    void Draw(const RenderStyle& style, int scoreA, int scoreB);
+    void InvalidateRenderCache() { cacheValid = false; }
 };

@@ -112,7 +112,7 @@ void Car::Draw(const RenderStyle& style, int teamId) {
     float sinAngle = sinf(carAngle);
     
     // determine team color
-    Color bodyColour = (teamId == 0) ? style.teamA : style.teamB;
+    Color bodyColour = (teamId == 0) ? style.teamAColour : style.teamBColour;
     Color tireColour = style.deriveTireColourFromBody 
         ? ColorBrightness(bodyColour, style.tireColourDarkenAmount)
         : style.tireColour;

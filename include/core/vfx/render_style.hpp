@@ -3,8 +3,8 @@
 
 struct RenderStyle {
     // team colours
-    Color teamA = RED;
-    Color teamB = BLUE;
+    Color teamAColour = RED;
+    Color teamBColour = BLUE;
     
     // arena colours
     Color fieldColour = {82, 112, 70, 255};
@@ -41,14 +41,13 @@ struct RenderStyle {
     float centerSpotRadius = 5.0f;
     float centerCircleRadius = 1.5f; // meters
     float goalLineWidth = 8.0f;
-    float goalBoxWidth = 2.5f;  // meters
-    float goalBoxHeight = 4.5f; // meters
     
     // visual style options
     bool deriveTireColourFromBody = true;
     float tireColourDarkenAmount = -0.85f;
     bool showTireHighlights = true;
     float goalInteriorAlpha = 0.3f;
+    int scoreFontSize = 80;
     
     // ball pattern
     int ballChevronCount = 4;
