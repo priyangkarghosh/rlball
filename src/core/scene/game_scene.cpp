@@ -13,7 +13,6 @@ void GameScene::Load() {
     goalWidthPixels = 160.0f;
     goalDepthPixels = 100.0f;
 
-
     // setup arena
     arenaProps = {
         .position = world->PixelsToMeters(b2Vec2{640.0f, 360.0f}),
@@ -60,8 +59,6 @@ void GameScene::ResetPositions() {
     b2Body_SetLinearVelocity(agentCar->GetBodyId(), {0, 0});
     b2Body_SetAngularVelocity(agentCar->GetBodyId(), 0);
 }
-
-
 
 void GameScene::Update(float deltaTime) {
     // Handle input for the player car
@@ -122,53 +119,13 @@ void GameScene::FixedUpdate(float fixedDeltaTime) {
         timer--;  // Decrement timer
         timeAccumulator = 0;  // Reset accumulator
     }
-    if (timer <= -10) {
-        Scene::LoadScene(new MenuScene());
-    }   
 }
 
 void GameScene::Draw() {
     ClearBackground(DARKGRAY);
     
-    //draw scores
-    DrawText(TextFormat("Red: %d", leftScore), 1280/2-100  , 50, 30, RED);
-    DrawText(TextFormat("Blue: %d", rightScore), 1280/2, 50, 30, BLUE);
-    
-   // Time display (clamped)
-    int displayTime = timer > 0 ? timer : 0;
-    DrawText(TextFormat("Time left: %d", displayTime), 1280/2 - 100, 20, 30, GREEN);
-
-   if (timer <= 0) {
-        // Calculate x position to center text based on text width
-        if (leftScore > rightScore) {
-            DrawText("Red Wins", 1280/2 - 100, 180, 50, ORANGE);
-        } else if (rightScore > leftScore) {
-            DrawText("Blue Wins", 1280/2 - 100, 180, 50, ORANGE);
-        } else {
-            DrawText("It's a Draw!", 1280/2 - 120, 180, 50, ORANGE);
-        }
-    }
-
-    // Draw left goal (red)
-DrawRectangle(
-    arenaPosPixels.x - arenaSizePixels.x / 2 - goalDepthPixels,  
-    arenaPosPixels.y - goalWidthPixels / 2,                   
-    goalDepthPixels,                                            
-    goalWidthPixels,                                            
-    RED
-);
-
-// Draw right goal (blue)
-DrawRectangle(
-    arenaPosPixels.x + arenaSizePixels.x / 2,               
-    arenaPosPixels.y - goalWidthPixels / 2,                  
-    goalDepthPixels,                                      
-    goalWidthPixels,                                
-    BLUE
-);
-
     // draw the arena
-    arena->Draw(renderStyle);
+    arena->Draw(renderStyle, leftScore, rightScore);
     
     // draw the diff cars
     playerCar->Draw(renderStyle, 0);
@@ -190,6 +147,39 @@ DrawRectangle(
     // Draw speed
     float speed = playerCar->Speed();
     DrawText(TextFormat("Speed: %.1f m/s", speed), 10, 200, 18, WHITE);
+
+    this->DrawUI();
+
+    if (timer <= 0) {
+        // Calculate x position to center text based on text width
+        if (leftScore > rightScore) {
+            DrawText("Red Wins", 1280/2 - 100, 180, 50, ORANGE);
+        } else if (rightScore > leftScore) {
+            DrawText("Blue Wins", 1280/2 - 100, 180, 50, ORANGE);
+        } else {
+            DrawText("It's a Draw!", 1280/2 - 120, 180, 50, ORANGE);
+        }
+    }
+}
+
+void GameScene::DrawUI() {
+    static const int screenWidth = GetScreenWidth();
+    static const int screenHeight = GetScreenHeight();
+    static const int centerX = screenWidth / 2;
+
+    // timer
+    char timeText[16];
+    int displayTime = timer > 0 ? timer : 0;
+    sprintf(timeText, "%02d:%02d", displayTime / 60, displayTime % 60);
+
+    // font sizes
+    static const int timerFontSize = 30;
+
+    // draw background strip
+    DrawRectangle(0, 0, screenWidth, 60, Fade(BLACK, 0.4f));
+
+    // draw timer in the center
+    DrawText(timeText, centerX - MeasureText(timeText, timerFontSize) / 2, 20, timerFontSize, RAYWHITE);
 }
 
 GameScene::Observation GameScene::GetObservation() const {
