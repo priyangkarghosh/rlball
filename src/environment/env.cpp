@@ -1,47 +1,60 @@
 #include "environment/env.hpp"
 
-// training environment for the agent
-Env::Env(float step) : step(step) {
-    // create the physics world
-    world = std::make_unique<World>();
+Env::Env(const std::wstring& channelName) {
+    channel = std::make_unique<Channel>(channelName);
+    simulation = std::make_unique<Simulation>();
+}
 
-    // setup arena
-    arenaProps = {
-        .position = world->PixelsToMeters(b2Vec2{640.0f, 360.0f}),
-        .size = world->PixelsToMeters(b2Vec2{760.0f, 560.0f}),
-        .cornerRadius = world->PixelsToMeters(120.0f),
-        .bevelSegments = 8,
-        .goalWidth = world->PixelsToMeters(160.0f),
-        .goalDepth = world->PixelsToMeters(100.0f),
-        .wallThickness = 0.2f
-    };
-    arena = std::make_unique<Arena>(*world, arenaProps);
-    
-    // set up agents
-    carProps = CarProperties{};
+Env::~Env() { Close(); }
 
-    agentA = std::make_unique<Car>(
-        *world, carProps, 
-        world->PixelsToMeters(b2Vec2{360.0f, 360.0f}), 0
-    );
+bool Env::Init() {
+    if (!channel->Open()) {
+        std::cerr << "[ERROR] Failed to open channel.\n";
+        return false;
+    }
 
-    agentB = std::make_unique<Car>(
-        *world, carProps, 
-        world->PixelsToMeters(b2Vec2{920.0f, 360.0f}), 0
-    );
-    
-    // create the ball
-    ball = std::make_unique<Ball>(
-        *world, world->PixelsToMeters(b2Vec2{640.0f, 360.0f}), 
-        world->PixelsToMeters(20.0f)
-    );
+    if (!channel->Connect()) {
+        std::cerr << "[ERROR] Failed to connect channel.\n";
+        return false;
+    }
+
+    std::cout << "[INFO] Channel initialized.\n";
+    return true;
+}
+
+void Env::Close() { channel->Close(); }
+
+// send observation to Python
+void Env::SendObservation(const PacketTypes::Observation& obs) {
+    Packet pkt = obs.ToPacket();
+    if (!channel->SendPacket(pkt)) 
+        std::cerr << "[ERROR] Failed to send observation.\n";
+}
+
+// receive response from Python
+// -> remember this is blocking
+PacketTypes::Response Env::ReceiveResponse() {
+    Packet pkt;
+    if (channel->ReceivePacket(pkt)) return PacketTypes::Response::FromPacket(pkt);
+    std::cerr << "[ERROR] Failed to receive response, returning default.\n";
+    return PacketTypes::Response{};
 }
 
 void Env::Step() {
-    // update physics
-    agentA->Update(step);
-    agentB->Update(step);
-    
-    // step the physics world
-    world->Tick(step);
+    simulation->Step(inputA, inputB);
+
+    PacketTypes::Observation obsA{}, obsB{};
+    simulation->GetObservations(obsA, obsB);
+
+    // sends observation and receives response
+    auto sendAndApply = [this](PacketTypes::Observation& obs, AgentInput& input) {
+        SendObservation(obs);
+        auto response = ReceiveResponse();
+        input.driveInput = response.driveInput;
+        input.steerInput = response.steerInput;
+        input.boostActive = response.boostActive;
+    };
+
+    sendAndApply(obsA, inputA);
+    sendAndApply(obsB, inputB);
 }

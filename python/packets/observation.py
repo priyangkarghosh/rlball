@@ -27,4 +27,7 @@ class Observation(ctypes.Structure):
         ("BALL_posY", ctypes.c_float),
         ("BALL_velX", ctypes.c_float),
         ("BALL_velY", ctypes.c_float),
+
+        # RL
+        ("reward", ctypes.c_float),
     ]

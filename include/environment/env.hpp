@@ -1,36 +1,25 @@
 #pragma once
-#include "box2d/box2d.h"
-#include "core/physics/world.hpp"
-#include "core/physics/arena.hpp"
-#include "core/entity/car.hpp"
-#include "core/entity/ball.hpp"
-#include "core/agent/agent.hpp"
-#include <memory>
+#include "environment/simulation.hpp"
+#include "environment/pipeline/channel.hpp"
+#include "environment/packets/observation.hpp"
+#include "environment/packets/response.hpp"
 
 class Env {
 private:
-    // physics world
-    const float step;
-    std::unique_ptr<World> world;
+    std::unique_ptr<Channel> channel;
+    std::unique_ptr<Simulation> simulation;
 
-    // game objects
-    CarProperties carProps;
-    std::unique_ptr<Car> agentA;
-    std::unique_ptr<Car> agentB;
+    AgentInput inputA;
+    AgentInput inputB;
 
-    // agent controller
-    std::unique_ptr<Agent> agent;
-
-    // ball
-    std::unique_ptr<Ball> ball;
-
-    // arena
-    ArenaProperties arenaProps;
-    std::unique_ptr<Arena> arena;   
-    
 public:
-    Env(float step=0.01666f);
-    ~Env() {};
+    Env(const std::wstring& channelName);
+    ~Env();
 
+    bool Init();
+    void Close();
     void Step();
+
+    void SendObservation(const PacketTypes::Observation& obs);
+    PacketTypes::Response ReceiveResponse();
 };

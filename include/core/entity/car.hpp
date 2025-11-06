@@ -59,7 +59,11 @@ public:
     inline float Angle() const { return b2Rot_GetAngle(this->Rotation()); }
     inline float AngularVelocity() const { return b2Body_GetAngularVelocity(bodyId); }
     inline float CurrentBoost() const { return currentBoost; }
-    inline float CurrentBoostPercentage() const { return (currentBoost / props.maxBoostAmount) * 100.0f; }
+    inline float CurrentBoostRatio() const { return currentBoost / props.maxBoostAmount; }
+    inline float CurrentBoostPercentage() const { return this->CurrentBoostRatio() * 100.0f; }
+    
+    inline float GetDriveInput() const { return driveInput; }
+    inline float GetSteerInput() const { return steerInput; }
     inline bool IsBoosting() const { return isBoosting; }
     inline const CarProperties& Properties() const { return props; }
     inline b2BodyId GetBodyId() const { return bodyId; }

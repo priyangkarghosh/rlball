@@ -13,7 +13,7 @@ struct Response {
     float steerInput;
     int boostActive; // whether it should attempt boosting
     
-    Response FromPacket(const Packet& pkt) {
+    static Response FromPacket(const Packet& pkt) {
         Response resp{};
         if (pkt.payload.size() == sizeof(Response))
             std::memcpy(&resp, pkt.payload.data(), sizeof(Response));

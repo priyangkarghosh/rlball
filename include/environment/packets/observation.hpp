@@ -23,7 +23,7 @@ struct Observation {
     float SELF_boostRatio;
     float SELF_driveInput;
     float SELF_steerInput;
-    float SELF_isBoosting;
+    int SELF_isBoosting;
 
     // ============
     // OPPOSITION
@@ -42,6 +42,11 @@ struct Observation {
     float BALL_posY;
     float BALL_velX;
     float BALL_velY;
+
+    // ============
+    // RL
+    // ============
+    float reward;
 
     Packet ToPacket() const {
         Packet pkt{};
