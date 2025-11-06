@@ -1,7 +1,7 @@
-from python.packets.response import Response
-from python.pipeline.channel import Channel
-from python.packets.observation import Observation
-from python.pipeline.packet import Packet
+from packets.response import Response
+from pipeline.channel import Channel
+from packets.observation import Observation
+from pipeline.packet import Packet
 
 channel = Channel("ppo")
 channel.open()
