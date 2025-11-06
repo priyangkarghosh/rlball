@@ -1,4 +1,5 @@
 import ctypes
+import numpy as np
 
 class Observation(ctypes.Structure):
     type = 1
@@ -32,3 +33,20 @@ class Observation(ctypes.Structure):
         # RL
         ("reward", ctypes.c_float),
     ]
+    
+    def to_numpy(self) -> tuple[np.ndarray, np.ndarray]:        
+        return (
+            np.array([
+                self.SELF_posX, self.SELF_posY,
+                self.SELF_velX, self.SELF_velY,
+                self.SELF_ang, self.SELF_aVel,
+                self.SELF_boostRatio, self.SELF_driveInput,
+                self.SELF_steerInput, self.SELF_isBoosting,
+                self.OPP_posX, self.OPP_posY,
+                self.OPP_velX, self.OPP_velY,
+                self.OPP_ang, self.OPP_aVel,
+                self.BALL_posX, self.BALL_posY,
+                self.BALL_velX, self.BALL_velY,
+            ], dtype=np.float32),
+            np.float32(self.reward)
+        )
