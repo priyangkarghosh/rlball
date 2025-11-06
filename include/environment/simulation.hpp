@@ -51,4 +51,5 @@ public:
 
     void Step(const AgentInput& a, const AgentInput& b);
     void GetObservations(PacketTypes::Observation& obsA, PacketTypes::Observation& obsB);
+    void Draw();
 };

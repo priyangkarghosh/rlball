@@ -113,10 +113,21 @@ static void RunGame() {
 
 static void RunTrainingServer() {
     Env env(5555);
-    if (env.Init()) {
-        try { while (true) env.Step(); } 
-        catch (...) {
-            std::cout << "[INFO] Simulation stopped due to disconnected client.\n";
-        }
+    if (!env.Init()) return;
+
+    const int screenWidth = 1280;
+    const int screenHeight = 720;
+    InitWindow(screenWidth, screenHeight, "Simulation Visualizer");
+    SetTargetFPS(60);
+
+    while (!WindowShouldClose()) {
+        BeginDrawing();
+        env.Step();
+        EndDrawing();
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
+
+    CloseWindow();
+    env.Close();
 }

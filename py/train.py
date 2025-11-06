@@ -1,3 +1,4 @@
+import random
 from pipeline.channel import Channel
 from pipeline.packet import Packet
 from packets.observation import Observation
@@ -52,12 +53,14 @@ def main():
             if pkt.type == Observation.type:
                 obs = Observation.from_buffer_copy(pkt.payload)
                 #print(f"[INFO] Received Observation: {obs}")
+                
+                # do training stuff
 
                 # prepare response
                 resp = Response()
-                resp.driveInput = 1.0    # Example values
-                resp.steerInput = 0.0
-                resp.boostActive = False
+                resp.driveInput = random.randint(-1, 1)
+                resp.steerInput = random.randint(-1, 1)
+                resp.boostActive = random.randint(0, 1)
 
                 resp_pkt = Packet(payload=bytes(resp), type_=Response.type)
                 if not channel.send_packet(resp_pkt):

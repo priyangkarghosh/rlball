@@ -22,12 +22,12 @@ Simulation::Simulation(float step) : step(step) {
 
     agentA = std::make_unique<Car>(
         *world, carProps, 
-        world->PixelsToMeters(b2Vec2{360.0f, 360.0f}), 0
+        world->PixelsToMeters(b2Vec2{400.0f, 300.0f}), 0
     );
 
     agentB = std::make_unique<Car>(
         *world, carProps, 
-        world->PixelsToMeters(b2Vec2{920.0f, 360.0f}), 0
+        world->PixelsToMeters(b2Vec2{600.0f, 300.0f}), 0
     );
     
     // create the ball
@@ -95,4 +95,15 @@ void Simulation::GetObservations(PacketTypes::Observation& obsA, PacketTypes::Ob
 
     fillObservation(*agentA, *agentB, *ball, obsA);
     fillObservation(*agentB, *agentA, *ball, obsB);
+}
+
+void Simulation::Draw() {
+    ClearBackground(DARKGRAY);
+    
+    // draw the arena
+    auto renderStyle = RenderStyle();
+    arena->Draw(renderStyle, 0, 0);
+    agentA->Draw(renderStyle, 0);
+    agentB->Draw(renderStyle, 1);
+    ball->Draw(renderStyle);   
 }

@@ -86,4 +86,7 @@ void Env::Step() {
     
     sendAndApply(obsA, inputA);
     sendAndApply(obsB, inputB);
+
+    // draw for debugging
+    simulation->Draw();
 }

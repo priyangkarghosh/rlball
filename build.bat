@@ -99,6 +99,18 @@ if "%1"=="--run-only" (
     exit /b 0
 )
 
+REM --- Check for --train ---
+if "%1"=="--train" (
+    if exist build\game.exe (
+        echo Running training server...
+        build\game.exe --train
+    ) else (
+        echo ERROR: game.exe not found! Build first.
+    )
+    pause
+    exit /b 0
+)
+
 REM --- Run the game ---
 echo ====================================
 echo RUNNING GAME
