@@ -1,0 +1,56 @@
+#pragma once
+#include <cstdint>
+#include <vector>
+#include <cstring>
+#include "environment/pipeline/channel.hpp"
+#include "environment/pipeline/packet.hpp"
+
+namespace PacketTypes {
+
+// sent from env to training loop
+struct Observation {
+    static const int id = 1;
+
+    // ============
+    // SELF
+    // ============
+    float SELF_posX; 
+    float SELF_posY;
+    float SELF_velX; 
+    float SELF_velY; 
+    float SELF_ang; 
+    float SELF_angVel;
+    float SELF_boostRatio;
+    float SELF_driveInput;
+    float SELF_steerInput;
+    float SELF_isBoosting;
+
+    // ============
+    // OPPOSITION
+    // ============
+    float OPP_posX; 
+    float OPP_posY;
+    float OPP_velX; 
+    float OPP_velY; 
+    float OPP_ang; 
+    float OPP_aVel;
+
+    // ============
+    // BALL
+    // ============
+    float BALL_posX;
+    float BALL_posY;
+    float BALL_velX;
+    float BALL_velY;
+
+    Packet ToPacket() const {
+        Packet pkt{};
+        pkt.header.id = id;
+        pkt.header.size = sizeof(Observation);
+        pkt.payload.resize(pkt.header.size);
+        std::memcpy(pkt.payload.data(), this, sizeof(Observation));
+        return pkt;
+    }
+};
+
+}

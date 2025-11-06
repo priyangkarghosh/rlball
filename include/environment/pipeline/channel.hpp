@@ -2,15 +2,15 @@
 #include <windows.h>
 #include <string>
 #include <iostream>
-#include "environment/packet.hpp"
+#include "environment/pipeline/packet.hpp"
 
 class Channel {
 private:
-    HANDLE in = INVALID_HANDLE_VALUE;
-    HANDLE out = INVALID_HANDLE_VALUE;
-
     std::wstring inName; // windows api
     std::wstring outName;  // windows api
+
+    HANDLE inPipe = INVALID_HANDLE_VALUE;
+    HANDLE outPipe = INVALID_HANDLE_VALUE;
 
 public:
     Channel(const std::wstring& name);
