@@ -2,7 +2,7 @@
 #include <iostream>
 
 Env::Env(uint16_t port) {
-    channel = std::make_unique<Channel>(port);
+    channel = std::make_unique<Channel>(port, true);
     simulation = std::make_unique<Simulation>();
 }
 
@@ -13,52 +13,69 @@ bool Env::Init() {
         std::cerr << "[ERROR] Failed to open channel.\n";
         return false;
     }
+
     if (!channel->Connect()) {
         std::cerr << "[ERROR] Failed to connect channel.\n";
         return false;
     }
+    
     std::cout << "[INFO] Channel initialized.\n";
 
-    // send a "Hello" packet
-    std::string msg = "Hello from C++!";
-    Packet pkt;
-    pkt.header.type = 1;  // arbitrary type for "Hello"
-    pkt.header.size = static_cast<uint32_t>(msg.size());
-    pkt.payload.assign(msg.begin(), msg.end());
-    if (!channel->SendPacket(pkt)) {
-        std::cerr << "[ERROR] Failed to send Hello packet.\n";
+    // init handshake
+    PacketTypes::Handshake hs{};
+    hs.version = 1;
+    strncpy(hs.msg, "Hello Python!\0", sizeof(hs.msg));
+
+    if (!channel->SendPacket(hs.ToPacket())) {
+        std::cerr << "[ERROR] Failed to send handshake\n";
+        channel->Close();
         return false;
     }
-    
-    std::cout << "[INFO] Sent Hello packet: " << msg << "\n";
+    std::cout << "[INFO] Sent handshake: " << hs.msg << "\n";
 
+    // receive handshake
+    Packet pkt;
+    if (!channel->ReceivePacket(pkt)) {
+        std::cerr << "[ERROR] Failed to receive handshake\n";
+        channel->Close();
+        return false;
+    }
+
+    auto handshake = PacketTypes::Handshake::FromPacket(pkt);
+    std::cout << "[INFO] Received handshake: version=" 
+            << handshake.version 
+            << ", msg=" << handshake.msg << "\n";
     return true;
 }
 
-void Env::Close() { channel->Close(); }
-
-// send observation to Python
-void Env::SendObservation(const PacketTypes::Observation& obs) {
-    Packet pkt = obs.ToPacket();
-    if (!channel->SendPacket(pkt)) 
-        std::cerr << "[ERROR] Failed to send observation.\n";
+void Env::Close() {
+    if (channel) channel->Close();
 }
 
-// receive response from Python
-// -> remember this is blocking
+void Env::SendObservation(const PacketTypes::Observation& obs) {
+    Packet pkt = obs.ToPacket();
+    if (!channel->SendPacket(pkt)) {
+        std::cerr << "[ERROR] Failed to send observation.\n";
+        throw std::runtime_error("Connection closed");
+    }
+}
+
 PacketTypes::Response Env::ReceiveResponse() {
     Packet pkt;
-    if (channel->ReceivePacket(pkt)) return PacketTypes::Response::FromPacket(pkt);
-    std::cerr << "[ERROR] Failed to receive response, returning default.\n";
-    return PacketTypes::Response{};
+    if (channel->ReceivePacket(pkt))
+        return PacketTypes::Response::FromPacket(pkt);
+    else {
+        std::cerr << "[ERROR] Connection dropped or failed to receive response.\n";
+        throw std::runtime_error("Connection closed");
+    }
 }
 
 void Env::Step() {
     simulation->Step(inputA, inputB);
+
     PacketTypes::Observation obsA{}, obsB{};
     simulation->GetObservations(obsA, obsB);
     
-    // sends observation and receives response
     auto sendAndApply = [this](PacketTypes::Observation& obs, AgentInput& input) {
         SendObservation(obs);
         auto response = ReceiveResponse();

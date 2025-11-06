@@ -72,7 +72,7 @@ class Channel:
         try:
             data = packet.pack()
             self.socket.sendall(data)
-            print(f"[DEBUG] Sent packet: type={packet.type}, size={len(packet.payload)}")
+            #print(f"[DEBUG] Sent packet: type={packet.type}, size={len(packet.payload)}")
             return True
         except Exception as e:
             print(f"[ERROR] Send failed: {e}")
@@ -95,7 +95,7 @@ class Channel:
                 print("[ERROR] Failed to receive payload")
                 return None
 
-            print(f"[DEBUG] Received packet: type={type_}, size={size}")
+            #print(f"[DEBUG] Received packet: type={type_}, size={size}")
             return Packet(payload, type_)
         except socket.timeout:
             print("[WARN] Receive timed out")

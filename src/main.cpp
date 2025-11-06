@@ -112,7 +112,11 @@ static void RunGame() {
 }
 
 static void RunTrainingServer() {
-    Env env{};
-    if (!env.Init()) return;
-    // while (true) env.Step();
+    Env env(5555);
+    if (env.Init()) {
+        try { while (true) env.Step(); } 
+        catch (...) {
+            std::cout << "[INFO] Simulation stopped due to disconnected client.\n";
+        }
+    }
 }

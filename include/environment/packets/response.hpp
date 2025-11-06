@@ -6,9 +6,10 @@
 namespace PacketTypes {
 
 // sent from python to env
+#pragma pack(push, 1)
 struct Response {
-    // packet id
-    static const int id = 1;
+    // packet type
+    static const int type = 2;
 
     float driveInput;
     float steerInput;
@@ -16,11 +17,12 @@ struct Response {
     
     static Response FromPacket(const Packet& pkt) {
         Response resp{};
-        if (pkt.header.type != id) return resp;
+        if (pkt.header.type != type) return resp;
         if (pkt.payload.size() == sizeof(Response))
             std::memcpy(&resp, pkt.payload.data(), sizeof(Response));
         return resp;
     }
 };
+#pragma pack(pop)
 
 }

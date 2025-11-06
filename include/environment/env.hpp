@@ -3,6 +3,7 @@
 #include "environment/pipeline/channel.hpp"
 #include "environment/packets/observation.hpp"
 #include "environment/packets/response.hpp"
+#include "environment/packets/handshake.hpp"
 
 class Env {
 private:

@@ -8,8 +8,9 @@
 namespace PacketTypes {
 
 // sent from env to training loop
+#pragma pack(push, 1)
 struct Observation {
-    static const int id = 0;
+    static const int type = 1;
 
     // ============
     // SELF
@@ -50,12 +51,13 @@ struct Observation {
 
     Packet ToPacket() const {
         Packet pkt{};
-        pkt.header.type = id;
+        pkt.header.type = type;
         pkt.header.size = sizeof(Observation);
         pkt.payload.resize(pkt.header.size);
         std::memcpy(pkt.payload.data(), this, sizeof(Observation));
         return pkt;
     }
 };
+#pragma pack(pop)
 
 }
