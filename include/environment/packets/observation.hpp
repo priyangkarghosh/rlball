@@ -50,7 +50,7 @@ struct Observation {
 
     Packet ToPacket() const {
         Packet pkt{};
-        pkt.header.id = id;
+        pkt.header.type = id;
         pkt.header.size = sizeof(Observation);
         pkt.payload.resize(pkt.header.size);
         std::memcpy(pkt.payload.data(), this, sizeof(Observation));

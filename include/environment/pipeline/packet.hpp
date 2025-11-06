@@ -3,7 +3,7 @@
 #include <vector>
 
 struct PacketHeader {
-    uint32_t id; // type of packet
+    uint32_t type; // type of packet
     uint32_t size; // size of packet
 };
 

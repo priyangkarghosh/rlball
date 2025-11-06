@@ -1,119 +1,171 @@
 #include "environment/pipeline/channel.hpp"
+#include <iostream>
+#include <cstring>
+#include <winsock2.h>
+#include <ws2tcpip.h>
 
-Channel::Channel(const std::wstring& name)
-    : inName(L"\\\\.\\pipe\\" + name + L"_in"),
-      outName(L"\\\\.\\pipe\\" + name + L"_out") {}
-Channel::~Channel() { this->Close(); }
+#define MAX_ATTEMPTS 100
+#define TIMEOUT 5000
+
+Channel::Channel(
+    uint16_t port, 
+    bool server
+) : port(port), 
+    server(server),
+    socket_(INVALID_SOCKET)
+{
+#ifdef _WIN32
+    WSADATA wsaData;
+    if (WSAStartup(MAKEWORD(2, 2), &wsaData) != 0) {
+        std::cerr << "[ERROR] WSAStartup failed\n";
+    }
+#endif
+}
+
+Channel::~Channel() {
+    Close();
+#ifdef _WIN32
+    WSACleanup();
+#endif
+}
 
 bool Channel::Open() {
-    inPipe = CreateNamedPipeW(
-        inName.c_str(),
-        PIPE_ACCESS_INBOUND,
-        PIPE_TYPE_BYTE | PIPE_WAIT,
-        1, 0, 0, 0, nullptr
-    );
+    try {
+        socket_ = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+        if (socket_ == INVALID_SOCKET) {
+            std::cerr << "[ERROR] Socket creation failed\n";
+            return false;
+        }
 
-    outPipe = CreateNamedPipeW(
-        outName.c_str(),
-        PIPE_ACCESS_OUTBOUND,
-        PIPE_TYPE_BYTE | PIPE_WAIT,
-        1, 0, 0, 0, nullptr
-    );
+        if (server) {
+            int opt = 1;
+            setsockopt(socket_, SOL_SOCKET, SO_REUSEADDR, (char*)&opt, sizeof(opt));
 
-    if (inPipe == INVALID_HANDLE_VALUE || outPipe == INVALID_HANDLE_VALUE) {
-        std::cerr << "[ERROR] Creating channel failed... (" << GetLastError() << ")\n";
-        return false;
-    }
+            sockaddr_in addr{};
+            addr.sin_family = AF_INET;
+            addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+            addr.sin_port = htons(port);
 
-    return true;
+            if (bind(socket_, (sockaddr*)&addr, sizeof(addr)) == SOCKET_ERROR) {
+                std::cerr << "[ERROR] Bind failed on port " << port << "\n";
+                this->Close();
+                return false;
+            }
+
+            if (listen(socket_, 1) == SOCKET_ERROR) {
+                std::cerr << "[ERROR] Listen failed\n";
+                this->Close();
+                return false;
+            }
+
+            std::cout << "[INFO] Server listening on port " << port << "\n";
+        } else std::cout << "[INFO] Client socket created, ready to connect\n";
+        return true;
+    } catch (...) { return false; }
 }
 
 bool Channel::Connect() {
-    std::cout << "[INFO] Waiting for python connection..." << std::endl;
-    if (!ConnectNamedPipe(inPipe, nullptr) && GetLastError() != ERROR_PIPE_CONNECTED) return false;
-    if (!ConnectNamedPipe(outPipe, nullptr) && GetLastError() != ERROR_PIPE_CONNECTED) return false;
-    std::cout << "[INFO] Connected." << std::endl;
+    if (!socket_) {
+        std::cerr << "[ERROR] Create socket using Open() first...\n";
+        return false;
+    }
+
+    if (server) {
+        std::cout << "[INFO] Waiting for client connection...\n";
+        sockaddr_in clientAddr{};
+        socklen_t addrLen = sizeof(clientAddr);
+        SOCKET client = accept(socket_, (sockaddr*)&clientAddr, &addrLen);
+        if (client == INVALID_SOCKET) {
+            std::cerr << "[ERROR] Accept failed\n";
+            return false;
+        }
+
+        closesocket(socket_);  // close listener
+        socket_ = client;      // use accepted socket as main
+        std::cout << "[INFO] Connected to client\n";
+    } 
+    
+    else {
+        sockaddr_in serverAddr{};
+        serverAddr.sin_family = AF_INET;
+        serverAddr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        serverAddr.sin_port = htons(port);
+
+        std::cout << "[INFO] Connecting to server...\n";
+        for (int i = 0; i < MAX_ATTEMPTS; i++) {
+            if (connect(socket_, (sockaddr*)&serverAddr, sizeof(serverAddr)) != SOCKET_ERROR) {
+                std::cout << "[INFO] Connected to server\n";
+                break;
+            }
+
+            Sleep(100); // 100 ms retry
+        }
+    }
+
+    // timeout
+    int timeout = TIMEOUT; // ms
+    setsockopt(socket_, SOL_SOCKET, SO_RCVTIMEO, (char*)&timeout, sizeof(timeout));
     return true;
 }
 
 void Channel::Close() {
-    if (inPipe != INVALID_HANDLE_VALUE) {
-        CloseHandle(inPipe);
-        inPipe = INVALID_HANDLE_VALUE;
-    }
-
-    if (outPipe != INVALID_HANDLE_VALUE) {
-        CloseHandle(outPipe);
-        outPipe = INVALID_HANDLE_VALUE;
-    }
+    if (socket_ == INVALID_SOCKET) return;
+    
+    closesocket(socket_);
+    socket_ = INVALID_SOCKET;
 }
 
 bool Channel::SendPacket(const Packet& pkt) {
-    if (outPipe == INVALID_HANDLE_VALUE) {
-        std::cerr << "[ERROR] SendPacket: outPipe is invalid\n";
-        return false;
+    if (socket_ == INVALID_SOCKET) return false;
+
+    // write header
+    PacketHeader netHeader;
+    netHeader.type = htonl(pkt.header.type);
+    netHeader.size = htonl(pkt.header.size);
+
+    const char* headerPtr = reinterpret_cast<const char*>(&netHeader);
+    size_t sent = 0;
+    while (sent < sizeof(netHeader)) {
+        int n = send(socket_, headerPtr + sent, sizeof(netHeader) - sent, 0);
+        if (n <= 0) return false;
+        sent += n;
     }
 
-    DWORD written;
-    
-    // Write header
-    if (!WriteFile(outPipe, &pkt.header, sizeof(pkt.header), &written, nullptr)) {
-        std::cerr << "[ERROR] WriteFile (header) failed: " << GetLastError() << "\n";
-        return false;
+    // write payload
+    sent = 0;
+    while (sent < pkt.payload.size()) {
+        int n = send(socket_, (const char*)pkt.payload.data() + sent, pkt.payload.size() - sent, 0);
+        if (n <= 0) return false;
+        sent += n;
     }
-    if (written != sizeof(pkt.header)) {
-        std::cerr << "[ERROR] Incomplete header write: " << written << "/" << sizeof(pkt.header) << "\n";
-        return false;
-    }
-    
-    // Write payload
-    if (!pkt.payload.empty()) {
-        DWORD payloadSize = static_cast<DWORD>(pkt.payload.size());
-        if (!WriteFile(outPipe, pkt.payload.data(), payloadSize, &written, nullptr)) {
-            std::cerr << "[ERROR] WriteFile (payload) failed: " << GetLastError() << "\n";
-            return false;
-        }
-        if (written != payloadSize) {
-            std::cerr << "[ERROR] Incomplete payload write: " << written << "/" << payloadSize << "\n";
-            return false;
-        }
-    }
-    
-    // Flush to ensure data is sent immediately
-    FlushFileBuffers(outPipe);
+
     return true;
 }
 
 bool Channel::ReceivePacket(Packet& pkt) {
-    if (inPipe == INVALID_HANDLE_VALUE) {
-        std::cerr << "[ERROR] ReceivePacket: inPipe is invalid\n";
-        return false;
+    if (socket_ == INVALID_SOCKET) return false;
+
+    // receive header
+    PacketHeader header{};
+    char* headerPtr = reinterpret_cast<char*>(&header);
+    size_t received = 0;
+    while (received < sizeof(header)) {
+        int n = recv(socket_, headerPtr + received, sizeof(header) - received, 0);
+        if (n <= 0) return false;
+        received += n;
     }
 
-    DWORD read;
-    
-    // Read header
-    if (!ReadFile(inPipe, &pkt.header, sizeof(pkt.header), &read, nullptr)) {
-        std::cerr << "[ERROR] ReadFile (header) failed: " << GetLastError() << "\n";
-        return false;
-    }
-    if (read != sizeof(pkt.header)) {
-        std::cerr << "[ERROR] Incomplete header read: " << read << "/" << sizeof(pkt.header) << "\n";
-        return false;
-    }
-    
-    // Read payload
+    pkt.header.type = ntohl(header.type);
+    pkt.header.size = ntohl(header.size);
+
+    // receive payload
     pkt.payload.resize(pkt.header.size);
-    if (pkt.header.size > 0) {
-        if (!ReadFile(inPipe, pkt.payload.data(), pkt.header.size, &read, nullptr)) {
-            std::cerr << "[ERROR] ReadFile (payload) failed: " << GetLastError() << "\n";
-            return false;
-        }
-        if (read != pkt.header.size) {
-            std::cerr << "[ERROR] Incomplete payload read: " << read << "/" << pkt.header.size << "\n";
-            return false;
-        }
+    received = 0;
+    while (received < pkt.header.size) {
+        int n = recv(socket_, (char*)pkt.payload.data() + received, pkt.header.size - received, 0);
+        if (n <= 0) return false;
+        received += n;
     }
-    
+
     return true;
 }

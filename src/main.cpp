@@ -112,10 +112,7 @@ static void RunGame() {
 }
 
 static void RunTrainingServer() {
-    Env env(L"ppo");
+    Env env{};
     if (!env.Init()) return;
-    
-    while (true) {
-        env.Step();
-    }
+    // while (true) env.Step();
 }

@@ -13,7 +13,7 @@ private:
     AgentInput inputB;
 
 public:
-    Env(const std::wstring& channelName);
+    Env(uint16_t port = 5555);
     ~Env();
 
     bool Init();

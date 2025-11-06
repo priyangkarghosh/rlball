@@ -16,7 +16,7 @@ struct Response {
     
     static Response FromPacket(const Packet& pkt) {
         Response resp{};
-        if (pkt.header.id != id) return resp;
+        if (pkt.header.type != id) return resp;
         if (pkt.payload.size() == sizeof(Response))
             std::memcpy(&resp, pkt.payload.data(), sizeof(Response));
         return resp;

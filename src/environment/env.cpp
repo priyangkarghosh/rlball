@@ -1,7 +1,8 @@
 #include "environment/env.hpp"
+#include <iostream>
 
-Env::Env(const std::wstring& channelName) {
-    channel = std::make_unique<Channel>(channelName);
+Env::Env(uint16_t port) {
+    channel = std::make_unique<Channel>(port);
     simulation = std::make_unique<Simulation>();
 }
 
@@ -12,13 +13,25 @@ bool Env::Init() {
         std::cerr << "[ERROR] Failed to open channel.\n";
         return false;
     }
-
     if (!channel->Connect()) {
         std::cerr << "[ERROR] Failed to connect channel.\n";
         return false;
     }
-
     std::cout << "[INFO] Channel initialized.\n";
+
+    // send a "Hello" packet
+    std::string msg = "Hello from C++!";
+    Packet pkt;
+    pkt.header.type = 1;  // arbitrary type for "Hello"
+    pkt.header.size = static_cast<uint32_t>(msg.size());
+    pkt.payload.assign(msg.begin(), msg.end());
+    if (!channel->SendPacket(pkt)) {
+        std::cerr << "[ERROR] Failed to send Hello packet.\n";
+        return false;
+    }
+    
+    std::cout << "[INFO] Sent Hello packet: " << msg << "\n";
+
     return true;
 }
 
@@ -42,10 +55,9 @@ PacketTypes::Response Env::ReceiveResponse() {
 
 void Env::Step() {
     simulation->Step(inputA, inputB);
-
     PacketTypes::Observation obsA{}, obsB{};
     simulation->GetObservations(obsA, obsB);
-
+    
     // sends observation and receives response
     auto sendAndApply = [this](PacketTypes::Observation& obs, AgentInput& input) {
         SendObservation(obs);
@@ -54,7 +66,7 @@ void Env::Step() {
         input.steerInput = response.steerInput;
         input.boostActive = response.boostActive;
     };
-
+    
     sendAndApply(obsA, inputA);
     sendAndApply(obsB, inputB);
 }
