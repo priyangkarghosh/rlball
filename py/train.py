@@ -54,9 +54,12 @@ def main():
                 obs = Observation.from_buffer_copy(pkt.payload)
                 #print(f"[INFO] Received Observation: {obs}")
                 
-                # do training stuff
+                # convert obs to tensor
+                # -> reward is in obs
+                
+                # grad step
 
-                # prepare response
+                # prepare response from tensor output
                 resp = Response()
                 resp.driveInput = random.randint(-1, 1)
                 resp.steerInput = random.randint(-1, 1)
