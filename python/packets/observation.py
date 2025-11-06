@@ -1,6 +1,7 @@
 import ctypes
 
 class Observation(ctypes.Structure):
+    id = 0
     _fields_ = [
         # SELF
         ("SELF_posX", ctypes.c_float),

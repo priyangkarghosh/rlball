@@ -9,7 +9,7 @@ namespace PacketTypes {
 
 // sent from env to training loop
 struct Observation {
-    static const int id = 1;
+    static const int id = 0;
 
     // ============
     // SELF

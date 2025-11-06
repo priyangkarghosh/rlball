@@ -19,7 +19,6 @@
 #define NOKEYSTATES
 #define NORASTEROPS
 
-// --- Winsock BEFORE raylib ---
 #ifdef _WIN32
   #include <winsock2.h>
   #include <ws2tcpip.h>
@@ -33,20 +32,18 @@
   #define CLOSESOCKET close
 #endif
 
-#include <nlohmann/json.hpp>
 #include <iostream>
 #include <thread>
 #include <chrono>
 #include <string>
 #include <cmath>
-using json = nlohmann::json;
 
-// --- include raylib AFTER network headers ---
 #include "raylib/raylib.h"
 #include "core/scene/scene.hpp"
 #include "core/scene/menu_scene.hpp"
 #include "core/scene/game_scene.hpp"
 #include "core/scene/settings_scene.hpp"
+#include "environment/env.hpp"
 
 // ----------------------------------------
 // Config
@@ -66,7 +63,7 @@ static void RunTrainingServer();
 // ----------------------------------------
 int main(int argc, char** argv) {
     if (argc > 1 && std::string(argv[1]) == "--train") {
-        std::cout << "[INFO] Running in PPO training mode (headless server)." << std::endl;
+        std::cout << "[INFO] Running in training mode." << std::endl;
         RunTrainingServer();
         return 0;
     }
@@ -75,9 +72,6 @@ int main(int argc, char** argv) {
     return 0;
 }
 
-// =====================================================================
-// Interactive play mode (unchanged behavior)
-// =====================================================================
 static void RunGame() {
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, WINDOW_TITLE);
     InitAudioDevice();
@@ -117,225 +111,11 @@ static void RunGame() {
     CloseWindow();
 }
 
-// =====================================================================
-// Headless PPO server (no Raylib/Box2D/Scene deps at all)
-// Implements a tiny env with the same obs/reward/done contract
-// =====================================================================
-
-// Simple headless environment to train against (keeps it deterministic & fast)
-struct SimpleEnv {
-    // Grid-ish world: ~128x72 scaled to floats
-    float agent_x = 12.0f, agent_y = 6.0f;
-    float ball_x  = 12.8f, ball_y  = 7.2f;
-    int   timer   = 10 * 60; // 10s at 60Hz
-
-    void reset() {
-        agent_x = 12.0f; agent_y = 6.0f;
-        ball_x  = 12.8f; ball_y  = 7.2f;
-        timer   = 10 * 60;
-    }
-
-    // Action space: 0..17 like your Agent::NumActions() (drive×steer×boost)
-    void step_action(int action_index) {
-        // decode: drive {-1,0,1}, steer {-1,0,1}, boost {0,1}
-        int driveIdx = action_index / 6;
-        int rem      = action_index % 6;
-        int steerIdx = rem / 2;
-        int boostIdx = rem % 2;
-
-        int driveDisc = driveIdx - 1; // -1,0,1
-        int steerDisc = steerIdx - 1; // -1,0,1
-        bool boost    = (boostIdx == 1);
-
-        float speed = 0.1f + (boost ? 0.05f : 0.0f);
-
-        // super-simple kinematics just to move toward steer axis
-        agent_x += speed * (float)driveDisc;
-        agent_y += 0.08f * (float)steerDisc;
-
-        // clamp to a reasonable area
-        agent_x = std::fmax(0.0f, std::fmin(agent_x, 25.6f));
-        agent_y = std::fmax(0.0f, std::fmin(agent_y, 14.4f));
-
-        // tiny random jiggle to ball (optional)
-        ball_x += 0.00f; ball_y += 0.00f;
-
-        timer = std::max(0, timer - 1);
-    }
-
-    float reward() const {
-        // negative distance to ball (encourage approach)
-        float dx = agent_x - ball_x;
-        float dy = agent_y - ball_y;
-        float dist = std::sqrt(dx*dx + dy*dy);
-        return -dist;
-    }
-
-    bool done() const {
-        return timer <= 0;
-    }
-};
-
 static void RunTrainingServer() {
-#ifdef _WIN32
-    WSADATA wsaData;
-    if (WSAStartup(MAKEWORD(2,2), &wsaData) != 0) {
-        std::cerr << "[ERROR] WSAStartup failed\n";
-        return;
-    }
-#endif
-
-#ifdef _WIN32
-    SOCKET server_fd = socket(AF_INET, SOCK_STREAM, 0);
-    if (server_fd == INVALID_SOCKET) {
-        std::cerr << "[ERROR] socket() failed\n";
-        WSACleanup();
-        return;
-    }
-#else
-    int server_fd = socket(AF_INET, SOCK_STREAM, 0);
-    if (server_fd < 0) {
-        perror("[ERROR] socket");
-        return;
-    }
-#endif
-
-    sockaddr_in addr{};
-    addr.sin_family = AF_INET;
-    addr.sin_port = htons(5555);
-#ifdef _WIN32
-    addr.sin_addr.s_addr = inet_addr("127.0.0.1");
-#else
-    addr.sin_addr.s_addr = INADDR_ANY;
-#endif
-
-    int yes = 1;
-    setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR, (char*)&yes, sizeof(yes));
-
-    if (
-    #ifdef _WIN32
-        bind(server_fd, (sockaddr*)&addr, sizeof(addr)) == SOCKET_ERROR
-    #else
-        bind(server_fd, (sockaddr*)&addr, sizeof(addr)) < 0
-    #endif
-    ) {
-        std::cerr << "[ERROR] bind() failed\n";
-        CLOSESOCKET(server_fd);
-    #ifdef _WIN32
-        WSACleanup();
-    #endif
-        return;
-    }
-
-    listen(server_fd, 1);
-    std::cout << "[INFO] Waiting for PPO client on port 5555..." << std::endl;
-
-#ifdef _WIN32
-    SOCKET client = accept(server_fd, nullptr, nullptr);
-    if (client == INVALID_SOCKET) {
-        std::cerr << "[ERROR] accept() failed\n";
-        CLOSESOCKET(server_fd);
-        WSACleanup();
-        return;
-    }
-#else
-    int client = accept(server_fd, nullptr, nullptr);
-    if (client < 0) {
-        perror("[ERROR] accept");
-        CLOSESOCKET(server_fd);
-        return;
-    }
-#endif
-
-    std::cout << "[INFO] PPO client connected." << std::endl;
-
-    // QoL: disable Nagle, add a recv timeout
-#ifdef _WIN32
-    { int flag = 1; setsockopt(client, IPPROTO_TCP, TCP_NODELAY, (const char*)&flag, sizeof(flag)); DWORD to=5000; setsockopt(client,SOL_SOCKET,SO_RCVTIMEO,(const char*)&to,sizeof(to)); }
-#else
-    { int flag = 1; setsockopt(client, IPPROTO_TCP, TCP_NODELAY, &flag, sizeof(flag)); timeval tv{5,0}; setsockopt(client,SOL_SOCKET,SO_RCVTIMEO,&tv,sizeof(tv)); }
-#endif
-
-    // ---- Headless env (no Raylib, no Box2D) ----
-    SimpleEnv env;
-    std::cout << "[DEBUG] Headless SimpleEnv ready" << std::endl;
-
-    char buffer[4096];
-    std::string carry;
-
+    Env env(L"ppo");
+    if (!env.Init()) return;
+    
     while (true) {
-        int bytes =
-        #ifdef _WIN32
-            recv(client, buffer, (int)sizeof(buffer)-1, 0);
-        #else
-            recv(client, buffer, sizeof(buffer)-1, 0);
-        #endif
-
-        if (bytes == 0) {
-            std::cerr << "[WARN] Peer closed the connection" << std::endl;
-            break;
-        }
-        if (bytes < 0) {
-        #ifdef _WIN32
-            int err = WSAGetLastError();
-            if (err == WSAETIMEDOUT) continue;
-            std::cerr << "[WARN] recv error: " << err << std::endl;
-        #else
-            // timeout or error
-        #endif
-            continue;
-        }
-
-        buffer[bytes] = '\0';
-        carry.append(buffer, buffer + bytes);
-
-        // process per-line JSON
-        for (;;) {
-            size_t pos = carry.find('\n');
-            if (pos == std::string::npos) break;
-            std::string line = carry.substr(0, pos);
-            carry.erase(0, pos + 1);
-            if (line.empty()) continue;
-
-            json resp;
-            try {
-                json req = json::parse(line);
-                std::string cmd = req.value("cmd", "");
-
-                if (cmd == "reset") {
-                    env.reset();
-                    resp = {{"obs", {env.agent_x, env.agent_y, env.ball_x, env.ball_y}}};
-                } else if (cmd == "step") {
-                    int action = req.value("action", 0);
-                    env.step_action(action);
-                    float r = env.reward();
-                    bool d = env.done();
-                    resp = {
-                        {"obs", {env.agent_x, env.agent_y, env.ball_x, env.ball_y}},
-                        {"reward", r},
-                        {"done", d}
-                    };
-                } else {
-                    resp = {{"error", "unknown_cmd"}};
-                }
-            } catch (const std::exception& e) {
-                resp = {{"error", std::string("json_exception: ") + e.what()}};
-            }
-
-            std::string out = resp.dump();
-            out.push_back('\n');
-        #ifdef _WIN32
-            send(client, out.c_str(), (int)out.size(), 0);
-        #else
-            send(client, out.c_str(), out.size(), 0);
-        #endif
-        }
+        env.Step();
     }
-
-    std::cout << "[INFO] PPO training server closing..." << std::endl;
-    CLOSESOCKET(client);
-    CLOSESOCKET(server_fd);
-#ifdef _WIN32
-    WSACleanup();
-#endif
 }
