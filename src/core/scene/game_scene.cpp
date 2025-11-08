@@ -48,13 +48,6 @@ void GameScene::ResetPositions() {
     b2Body_SetTransform(ball->GetBodyId(), world->PixelsToMeters((b2Vec2){640.0f, 360.0f}), b2MakeRot(0));
     b2Body_SetLinearVelocity(ball->GetBodyId(), {0, 0});
     b2Body_SetAngularVelocity(ball->GetBodyId(), 0);
-
-    // reset player cars
-    b2Vec2 playerStartPos = world->PixelsToMeters(b2Vec2{400.0f, 300.0f});
-    playerCar = std::make_unique<Car>(*world, carProps, playerStartPos, 0);
-
-    b2Vec2 agentCarStartPos = world->PixelsToMeters(b2Vec2{600.0f, 300.0f});
-    agentCar = std::make_unique<Car>(*world, carProps, agentCarStartPos, 0);
 }
 
 void GameScene::Update(float deltaTime) {
@@ -89,10 +82,10 @@ void GameScene::FixedUpdate(float fixedDeltaTime) {
 
     b2Vec2 ballPosPixels = world->MetersToPixels(ball->Position());
     b2Vec2 ballPos = world->MetersToPixels(ball->Position());
+    float ballRadius = world->MetersToPixels(ball->Radius());
 
     // Left goal (red)
-    if (ballPos.x >= arenaPosPixels.x - arenaSizePixels.x / 2 &&
-        ballPos.x <= arenaPosPixels.x - arenaSizePixels.x / 2 + (goalDepthPixels/4) &&
+    if (ballPos.x - ballRadius <= arenaPosPixels.x - arenaSizePixels.x / 2 &&
         ballPos.y >= arenaPosPixels.y - goalWidthPixels / 2 &&
         ballPos.y <= arenaPosPixels.y + goalWidthPixels / 2)
     {
@@ -101,8 +94,7 @@ void GameScene::FixedUpdate(float fixedDeltaTime) {
     }
 
     // Right goal (blue)
-    if (ballPos.x >= arenaPosPixels.x + arenaSizePixels.x / 2 &&
-        ballPos.x <= arenaPosPixels.x + arenaSizePixels.x / 2 + goalDepthPixels &&
+    if (ballPos.x + ballRadius >= arenaPosPixels.x + arenaSizePixels.x / 2 &&
         ballPos.y >= arenaPosPixels.y - goalWidthPixels / 2 &&
         ballPos.y <= arenaPosPixels.y + goalWidthPixels / 2)
     {
