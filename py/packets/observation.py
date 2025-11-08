@@ -34,7 +34,7 @@ class Observation(ctypes.Structure):
         ("reward", ctypes.c_float),
     ]
     
-    def to_numpy(self) -> tuple[np.ndarray, np.ndarray]:        
+    def to_numpy(self) -> tuple[np.ndarray, np.float32]:        
         return (
             np.array([
                 self.SELF_posX, self.SELF_posY,

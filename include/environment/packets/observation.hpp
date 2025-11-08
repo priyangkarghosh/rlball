@@ -34,7 +34,7 @@ struct Observation {
     float OPP_velX; 
     float OPP_velY; 
     float OPP_ang; 
-    float OPP_aVel;
+    float OPP_angVel;
 
     // ============
     // BALL

@@ -45,6 +45,10 @@ bool Env::Init() {
     std::cout << "[INFO] Received handshake: version=" 
             << handshake.version 
             << ", msg=" << handshake.msg << "\n";
+
+    // wait for a reset
+    if (channel->ReceivePacket(pkt) && pkt.header.type == 3)
+        simulation->Reset();
     return true;
 }
 
@@ -70,7 +74,7 @@ PacketTypes::Response Env::ReceiveResponse() {
     }
 }
 
-void Env::Step() {
+void Env::Step(bool draw) {
     simulation->Step(inputA, inputB);
 
     PacketTypes::Observation obsA{}, obsB{};
@@ -88,5 +92,5 @@ void Env::Step() {
     sendAndApply(obsB, inputB);
 
     // draw for debugging
-    simulation->Draw();
+    if (draw) simulation->Draw();
 }

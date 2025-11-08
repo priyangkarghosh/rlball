@@ -51,6 +51,8 @@ class Channel:
                     print(f"[ERROR] Failed to connect after {MAX_ATTEMPTS} attempts")
                     return False
 
+            # bypass nagle algorithm   
+            self.socket.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
             self.socket.settimeout(TIMEOUT)
             return True
         except Exception as e:
@@ -105,6 +107,8 @@ class Channel:
             return None
 
     def _recv_exact(self, num_bytes: int) -> Optional[bytes]:
+        assert self.socket
+        
         data = bytearray()
         while len(data) < num_bytes:
             try:

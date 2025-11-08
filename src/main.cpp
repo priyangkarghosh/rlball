@@ -58,13 +58,14 @@ constexpr float FIXED_DELTA_TIME = 1.0f / static_cast<float>(TARGET_FIXED_FRAMER
 
 // ----------------------------------------
 static void RunGame();
+static void RunVisualTrainingServer();
 static void RunTrainingServer();
 
 // ----------------------------------------
 int main(int argc, char** argv) {
     if (argc > 1 && std::string(argv[1]) == "--train") {
         std::cout << "[INFO] Running in training mode." << std::endl;
-        RunTrainingServer();
+        RunVisualTrainingServer();
         return 0;
     }
     std::cout << "[INFO] Running in interactive game mode." << std::endl;
@@ -114,18 +115,25 @@ static void RunGame() {
 static void RunTrainingServer() {
     Env env(5555);
     if (!env.Init()) return;
+    while (true) { env.Step(); }
+    env.Close();
+}
+
+static void RunVisualTrainingServer() {
+    Env env(5555);
+    if (!env.Init()) return;
 
     const int screenWidth = 1280;
     const int screenHeight = 720;
     InitWindow(screenWidth, screenHeight, "Simulation Visualizer");
-    SetTargetFPS(60);
+    SetTargetFPS(500);
 
     while (!WindowShouldClose()) {
         BeginDrawing();
-        env.Step();
+        env.Step(true);
         EndDrawing();
 
-        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        //std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
 
     CloseWindow();

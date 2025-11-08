@@ -1,10 +1,40 @@
 from stable_baselines3 import PPO
+from stable_baselines3.common.vec_env import DummyVecEnv, VecNormalize
+import torch
 from env import Env
+from scheduler import linear_schedule
 
-env = Env()
-model = PPO("MlpPolicy", env, verbose=1)
-model.learn(total_timesteps=10_000)
+env = DummyVecEnv([lambda: Env()])
+env = VecNormalize(env, norm_obs=True, norm_reward=True, clip_obs=10.0)
+
+policy_kwargs = dict(
+    activation_fn=torch.nn.Tanh,
+    net_arch=[dict(pi=[128, 128], vf=[128, 128])]
+)
+
+gamma = 0.99
+n_steps = 1024  # or 2048
+batch_size = 1024  # must be ≤ n_steps * n_envs
+model = PPO(
+    "MlpPolicy", 
+    env, 
+    n_epochs=5,
+    policy_kwargs=policy_kwargs,
+    learning_rate=linear_schedule(2e-3, 1e-5),
+    ent_coef=0.1,
+    vf_coef=0.5,
+    gamma=gamma,
+    verbose=3,
+    batch_size=batch_size,
+    n_steps=n_steps,
+    tensorboard_log="logs",
+    device="cpu"
+)
+
+model.learn(total_timesteps=40_000_000, log_interval=1000, progress_bar=True)
 
 model.save("soccer_agent")
+env.save("vec_normalize.pkl")  # type: ignore
+
 print("Training complete and model saved.")
 env.close()

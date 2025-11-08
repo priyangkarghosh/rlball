@@ -28,7 +28,6 @@ void MenuScene::Load() {
     int Settings_button_width = settings_button_temp.width;
     int Exit_button_width = exit_button_temp.width;
 
-   
     // Create buttons and position them in the center of the screen
     PlayButton =  new Button("include/assets/Play_button.png", {(GetScreenWidth()- play_button_width)/2.0f, GetScreenHeight()/2.0f-50 }, 1);
     SettingsButton = new Button("include/assets/Setting_button.png", {(GetScreenWidth()- Settings_button_width)/2.0f, GetScreenHeight()/2.0f + 50}, 1);

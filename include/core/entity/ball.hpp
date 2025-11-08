@@ -31,6 +31,7 @@ public:
     inline float Speed() const { return b2Length(b2Body_GetLinearVelocity(bodyId)); }
     inline b2Rot Rotation() const { return b2Body_GetRotation(bodyId); }
     inline float Angle() const { return b2Rot_GetAngle(this->Rotation()); }
+    inline float Radius() const { return this->radius; }
     inline b2BodyId GetBodyId() const { return bodyId; }
     // drawing
     void Draw(const RenderStyle& style);

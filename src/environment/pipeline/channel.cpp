@@ -102,6 +102,11 @@ bool Channel::Connect() {
         }
     }
 
+    // turn off packet batching
+    int flag = 1;
+    if (setsockopt(socket_, IPPROTO_TCP, TCP_NODELAY, (char*)&flag, sizeof(flag)) == SOCKET_ERROR)
+        std::cerr << "[WARNING] Failed to set TCP_NODELAY\n";
+
     // timeout
     int timeout = TIMEOUT; // ms
     setsockopt(socket_, SOL_SOCKET, SO_RCVTIMEO, (char*)&timeout, sizeof(timeout));

@@ -9,6 +9,11 @@
 #include "environment/packets/response.hpp"
 #include <memory>
 
+enum Side {
+    LEFT = 0,
+    RIGHT = 1
+};
+
 struct AgentInput {
     float driveInput;
     float steerInput;
@@ -43,12 +48,13 @@ private:
         car.SetBoost(input.boostActive);
     }
 
-    float CalculateReward(const Car& car) const;
+    float CalculateReward(const Side side, const Car& car) const;
     
 public:
     Simulation(float step=0.01666f);
     ~Simulation() {};
 
+    void Reset();
     void Step(const AgentInput& a, const AgentInput& b);
     void GetObservations(PacketTypes::Observation& obsA, PacketTypes::Observation& obsB);
     void Draw();

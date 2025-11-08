@@ -5,6 +5,7 @@ from packets.handshake import Handshake
 from packets.observation import Observation
 from pipeline.packet import Packet
 from packets.response import Response
+from packets.reset import Reset
 
 class Env(gym.Env):
     def __init__(self, port=5555, obs_params: int = 20):
@@ -25,10 +26,10 @@ class Env(gym.Env):
         # connect channel
         if not self.channel.open():
             print("[ERROR] Failed to open channel")
-            return 1
+            return True
         if not self.channel.connect():
             print("[ERROR] Failed to accept connection")
-            return 1
+            return True
         print("[INFO] Connected. Waiting for packets from C++...")
         
         # wait to receive handshake
@@ -46,11 +47,29 @@ class Env(gym.Env):
                 print("[INFO] Handshake response sent.")
             else:
                 print("[ERROR] Failed to send handshake response")
-                return 1
-        else: return 1
-        return 0
+                return True 
+        else: return True
+        return False
     
     def reset(self, **kwargs):
+        # send reset packet
+        if not self.channel.send_packet(Packet(payload=bytes([]), type_=Reset.type)):
+            print("[ERROR] Failed to send response")
+            return
+                
+        # receive init observation packet
+        pkt = self.channel.receive_packet()
+        if pkt is None:
+            print("[INFO] Connection closed by C++ client")
+            return
+
+        # handle observation packets
+        if pkt.type == Observation.type:
+            obs_struct = Observation.from_buffer_copy(pkt.payload)
+            obs, reward = obs_struct.to_numpy()  # unpack
+            return obs, {}
+
+        # default return
         return np.zeros(self.obs_params, dtype=np.float32), {}
 
     def step(self, action):
@@ -65,15 +84,20 @@ class Env(gym.Env):
         resp_pkt = Packet(payload=bytes(resp), type_=Response.type)
         if not self.channel.send_packet(resp_pkt):
             print("[ERROR] Failed to send response")
-            return
+            return np.zeros(self.obs_params, dtype=np.float32), 0.0, False, False, {}
                 
         # next step
-        pkt = self.channel.receive_packet()
-        
-        # connection dropped
+        for i in range(5):
+            pkt = self.channel.receive_packet()
+            
+            # connection dropped
+            if pkt is None or pkt.type != Observation.type: 
+                print("[INFO] Packet not received, retrying...")
+            else: break
+
         if pkt is None:
-            print("[INFO] Connection closed by C++ client")
-            return
+            self.reset()
+            return np.zeros(self.obs_params, dtype=np.float32), 0.0, False, False, {}
 
         # handle observation packets
         if pkt.type == Observation.type:

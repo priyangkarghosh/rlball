@@ -4,6 +4,7 @@
 #include "environment/packets/observation.hpp"
 #include "environment/packets/response.hpp"
 #include "environment/packets/handshake.hpp"
+#include "environment/packets/reset.hpp"
 
 class Env {
 private:
@@ -19,7 +20,7 @@ public:
 
     bool Init();
     void Close();
-    void Step();
+    void Step(bool draw=false);
 
     void SendObservation(const PacketTypes::Observation& obs);
     PacketTypes::Response ReceiveResponse();
