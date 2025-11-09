@@ -46,8 +46,8 @@ bool Env::Init() {
             << handshake.version 
             << ", msg=" << handshake.msg << "\n";
 
-    // wait for a reset
-    if (channel->ReceivePacket(pkt) && pkt.header.type == 3)
+    // wait for the initial reset
+    if (channel->ReceivePacket(pkt) && pkt.header.type == RESET)
         simulation->Reset();
     return true;
 }
@@ -66,9 +66,12 @@ void Env::SendObservation(const PacketTypes::Observation& obs) {
 
 PacketTypes::Response Env::ReceiveResponse() {
     Packet pkt;
-    if (channel->ReceivePacket(pkt))
-        return PacketTypes::Response::FromPacket(pkt);
-    else {
+    if (channel->ReceivePacket(pkt)) {
+        if (pkt.header.type == RESET) {
+            simulation->Reset();
+            return PacketTypes::Response();
+        } return PacketTypes::Response::FromPacket(pkt);
+    } else {
         std::cerr << "[ERROR] Connection dropped or failed to receive response.\n";
         throw std::runtime_error("Connection closed");
     }
@@ -80,16 +83,20 @@ void Env::Step(bool draw) {
     PacketTypes::Observation obsA{}, obsB{};
     simulation->GetObservations(obsA, obsB);
     
-    auto sendAndApply = [this](PacketTypes::Observation& obs, AgentInput& input) {
+    auto query = [this](PacketTypes::Observation& obs, AgentInput& input) {
+        // send observation to python
         SendObservation(obs);
+
+        // wait and apply response
         auto response = ReceiveResponse();
         input.driveInput = response.driveInput;
         input.steerInput = response.steerInput;
         input.boostActive = response.boostActive;
     };
     
-    sendAndApply(obsA, inputA);
-    sendAndApply(obsB, inputB);
+    // query with agent a, then agent b
+    query(obsA, inputA);
+    query(obsB, inputB);
 
     // draw for debugging
     if (draw) simulation->Draw();

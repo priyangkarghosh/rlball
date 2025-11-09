@@ -8,7 +8,7 @@ namespace PacketTypes {
 
 #pragma pack(push, 1)
 struct Handshake {
-    static const int type = 0;
+    static const int type = HANDSHAKE;
 
     uint32_t version;
     char msg[32];

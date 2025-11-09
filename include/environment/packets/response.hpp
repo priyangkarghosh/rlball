@@ -9,11 +9,11 @@ namespace PacketTypes {
 #pragma pack(push, 1)
 struct Response {
     // packet type
-    static const int type = 2;
+    static const int type = RESPONSE;
 
-    float driveInput;
-    float steerInput;
-    int boostActive; // whether it should attempt boosting
+    float driveInput = 0;
+    float steerInput = 0;
+    int boostActive = 0; // whether it should attempt boosting
     
     static Response FromPacket(const Packet& pkt) {
         Response resp{};

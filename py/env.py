@@ -7,8 +7,10 @@ from pipeline.packet import Packet
 from packets.response import Response
 from packets.reset import Reset
 
+MAX_RETRIES: int = 5
+
 class Env(gym.Env):
-    def __init__(self, port=5555, obs_params: int = 20):
+    def __init__(self, port=5555, obs_params: int = 21):
         super().__init__()
         
         # start channel
@@ -66,28 +68,26 @@ class Env(gym.Env):
         # handle observation packets
         if pkt.type == Observation.type:
             obs_struct = Observation.from_buffer_copy(pkt.payload)
-            obs, reward = obs_struct.to_numpy()  # unpack
-            return obs, {}
+            return obs_struct.to_numpy(), {}
 
         # default return
         return np.zeros(self.obs_params, dtype=np.float32), {}
-
+    
+    def _get_empty_step(self):
+        return np.zeros(self.obs_params, dtype=np.float32), 0.0, False, True, {}
+    
     def step(self, action):
-        # decode action
-        resp = Response()
-        drive, steer, boost = self.decode_action(action)
-        resp.driveInput = drive
-        resp.steerInput = steer
-        resp.boostActive = boost
+        # decode action and respond
+        resp = Response(*self.decode_action(action))
         
         # send response packet
         resp_pkt = Packet(payload=bytes(resp), type_=Response.type)
         if not self.channel.send_packet(resp_pkt):
             print("[ERROR] Failed to send response")
-            return np.zeros(self.obs_params, dtype=np.float32), 0.0, False, False, {}
+            return self._get_empty_step()
                 
         # next step
-        for i in range(5):
+        for _ in range(MAX_RETRIES):
             pkt = self.channel.receive_packet()
             
             # connection dropped
@@ -95,18 +95,15 @@ class Env(gym.Env):
                 print("[INFO] Packet not received, retrying...")
             else: break
 
-        if pkt is None:
-            self.reset()
-            return np.zeros(self.obs_params, dtype=np.float32), 0.0, False, False, {}
+        if pkt is None: return self._get_empty_step()
 
         # handle observation packets
         if pkt.type == Observation.type:
             obs_struct = Observation.from_buffer_copy(pkt.payload)
-            obs, reward = obs_struct.to_numpy()  # unpack
-            return obs, float(reward), False, False, {}
+            return obs_struct.to_numpy(), float(obs_struct.reward), False, False, {}
         
         # unexpected packet
-        return np.zeros(self.obs_params, dtype=np.float32), 0.0, False, False, {}
+        return self._get_empty_step()
 
     def close(self):
         self.channel.close()

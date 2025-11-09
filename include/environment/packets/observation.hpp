@@ -10,11 +10,12 @@ namespace PacketTypes {
 // sent from env to training loop
 #pragma pack(push, 1)
 struct Observation {
-    static const int type = 1;
+    static const int type = OBSERVATION;
 
     // ============
     // SELF
     // ============
+    int SELF_side;
     float SELF_posX; 
     float SELF_posY;
     float SELF_velX; 
@@ -48,6 +49,8 @@ struct Observation {
     // RL
     // ============
     float reward;
+    int terminated;
+    int truncated;
 
     Packet ToPacket() const {
         Packet pkt{};

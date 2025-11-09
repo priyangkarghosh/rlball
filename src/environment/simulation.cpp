@@ -47,8 +47,7 @@ void Simulation::Step(const AgentInput& a, const AgentInput& b) {
     const b2Vec2 ballPos = ball->Position();
 
     // -> left goal
-    if (ballPos.x >= arenaProps.position.x - arenaProps.size.x / 2 &&
-        ballPos.x <= arenaProps.position.x - arenaProps.size.x / 2 + (arenaProps.goalDepth/4) &&
+    if (ballPos.x - ball->Radius() <= arenaProps.position.x - arenaProps.size.x / 2 &&
         ballPos.y >= arenaProps.position.y - arenaProps.goalWidth / 2 &&
         ballPos.y <= arenaProps.position.y + arenaProps.goalWidth / 2) {
         // reset ball
@@ -58,8 +57,7 @@ void Simulation::Step(const AgentInput& a, const AgentInput& b) {
     }
     
     // -> right goal
-    if (ballPos.x >= arenaProps.position.x + arenaProps.size.x / 2 &&
-        ballPos.x <= arenaProps.position.x + arenaProps.size.x / 2 + arenaProps.goalDepth &&
+    if (ballPos.x + ball->Radius()  >= arenaProps.position.x + arenaProps.size.x / 2 &&
         ballPos.y >= arenaProps.position.y - arenaProps.goalWidth / 2 &&
         ballPos.y <= arenaProps.position.y + arenaProps.goalWidth / 2) {
         // reset ball
@@ -81,63 +79,14 @@ void Simulation::Step(const AgentInput& a, const AgentInput& b) {
 }
 
 float Simulation::CalculateReward(const Side side, const Car& car) const {
-    const b2Vec2 ballPos = ball->Position();
-    const b2Vec2 carPos = car.Position();
-    const b2Vec2 carVel = car.Velocity();
-    const b2Vec2 ballVel = ball->Velocity();
 
-    // scoring
-    // -> left goal
-    if (ballPos.x >= arenaProps.position.x - arenaProps.size.x / 2 &&
-        ballPos.x <= arenaProps.position.x - arenaProps.size.x / 2 + (arenaProps.goalDepth/4) &&
-        ballPos.y >= arenaProps.position.y - arenaProps.goalWidth / 2 &&
-        ballPos.y <= arenaProps.position.y + arenaProps.goalWidth / 2) {
-        return (side == LEFT) ? -100 : 100;
-    }
-    
-    // -> right goal
-    if (ballPos.x >= arenaProps.position.x + arenaProps.size.x / 2 &&
-        ballPos.x <= arenaProps.position.x + arenaProps.size.x / 2 + arenaProps.goalDepth &&
-        ballPos.y >= arenaProps.position.y - arenaProps.goalWidth / 2 &&
-        ballPos.y <= arenaProps.position.y + arenaProps.goalWidth / 2) {
-        return (side == RIGHT) ? -100 : 100;
-    }
-
-    float dist = b2Distance(ballPos, carPos);
-    b2Vec2 dirToBall = b2Normalize(ballPos - carPos);
-    float towardBallVel = b2Dot(carVel, dirToBall); // positive if moving toward ball
-
-    // ===== 1. Reward for getting closer =====
-    float proximityReward = 25.0f / (1.0f + dist);  // positive when close
-
-    // ===== 2. Reward for moving toward the ball =====
-    float motionReward = (towardBallVel > 0.0f) ? 8.0f * towardBallVel : 5.0f * towardBallVel;
-
-    // ===== 3. Reward for moving toward the ball =====
-    b2Vec2 opponentGoal;
-    if (side == LEFT) opponentGoal = b2Vec2{arenaProps.position.x + arenaProps.size.x / 2, arenaProps.position.y};
-    else opponentGoal = b2Vec2{arenaProps.position.x - arenaProps.size.x / 2, arenaProps.position.y};
-    b2Vec2 ballToGoal = b2Normalize(opponentGoal - ballPos);
-    float ballTowardGoal = b2Dot(ballVel, ballToGoal);
-    float goalProgressReward = std::max(0.0f, ballTowardGoal) * 5.0f; 
-
-    // ===== 4. Reward for ball movement =====
-    float ballSpeed = b2Length(ballVel);
-    float ballMotionReward = 2.0f * ballSpeed; 
-
-    // ===== 5. Big reward for hitting the ball =====
-    bool closeEnough = dist < (ball->Radius() * 2.5);
-    float ballHitBonus = (closeEnough && ballSpeed > 1.0f) ? 15.0f : 0.0f;
-
-    // ===== 6. Penalty for being far from the ball =====
-    float farPenalty = (dist > 10.0f) ? -8.0f * (dist - 10.0f) : 0.0f; // starts penalizing after 10 units
-    farPenalty = std::max(farPenalty, -8.0f);
-    return -0.3f + proximityReward + motionReward + ballMotionReward + ballHitBonus + farPenalty + goalProgressReward;
 }
 
 void Simulation::GetObservations(PacketTypes::Observation& obsA, PacketTypes::Observation& obsB) {
     auto fillObservation = [this](const Side side, const Car& self, const Car& opp, const Ball& ball, PacketTypes::Observation& obs) {
         // ===== SELF =====
+        obs.SELF_side = side;
+
         b2Vec2 SELF_pos = self.Position();
         obs.SELF_posX = SELF_pos.x;
         obs.SELF_posY = SELF_pos.y;
@@ -175,7 +124,6 @@ void Simulation::GetObservations(PacketTypes::Observation& obsA, PacketTypes::Ob
     };
 
     fillObservation(LEFT, *agentA, *agentB, *ball, obsA);
-    //std::cout << obsA.reward << std::endl;
     fillObservation(RIGHT, *agentB, *agentA, *ball, obsB);
 }
 

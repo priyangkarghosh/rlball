@@ -9,7 +9,7 @@ env = VecNormalize(env, norm_obs=True, norm_reward=True, clip_obs=10.0)
 
 policy_kwargs = dict(
     activation_fn=torch.nn.Tanh,
-    net_arch=[dict(pi=[128, 128], vf=[128, 128])]
+    net_arch=dict(pi=[128, 128], vf=[128, 128])
 )
 
 gamma = 0.99
@@ -20,8 +20,8 @@ model = PPO(
     env, 
     n_epochs=5,
     policy_kwargs=policy_kwargs,
-    learning_rate=linear_schedule(2e-3, 1e-5),
-    ent_coef=0.1,
+    learning_rate=linear_schedule(2e-4, 1e-5),
+    ent_coef=0.01,
     vf_coef=0.5,
     gamma=gamma,
     verbose=3,
@@ -31,7 +31,7 @@ model = PPO(
     device="cpu"
 )
 
-model.learn(total_timesteps=40_000_000, log_interval=1000, progress_bar=True)
+model.learn(total_timesteps=50_000_000, log_interval=1000, progress_bar=True)
 
 model.save("soccer_agent")
 env.save("vec_normalize.pkl")  # type: ignore
