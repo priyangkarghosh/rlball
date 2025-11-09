@@ -185,7 +185,7 @@ struct SimpleEnv {
 
 struct HeadlessEnv {
     std::unique_ptr<GameScene> scene;
-    const float fixedDeltaTime = 1.0f / 60.0f;
+    const float fixedDeltaTime = 1.0f / TARGET_FIXED_FRAMERATE;
     int repeat = 8;
 
     HeadlessEnv() {
@@ -195,7 +195,7 @@ struct HeadlessEnv {
     }
 
     void reset() {
-        scene->ResetPositions();
+        scene->ResetEpisode();
         scene->agentA->OnEpisodeBegin();
         scene->agentB->OnEpisodeBegin();
     }

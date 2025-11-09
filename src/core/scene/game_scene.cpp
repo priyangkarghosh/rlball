@@ -28,7 +28,7 @@ void GameScene::Load(bool headless) {
     carProps = CarProperties{};
 
     b2Vec2 leftStart  = world->PixelsToMeters(b2Vec2{400.0f, 300.0f});
-    b2Vec2 rightStart = world->PixelsToMeters(b2Vec2{600.0f, 300.0f});
+    b2Vec2 rightStart = world->PixelsToMeters(b2Vec2{800.0f, 300.0f});
     playerCar = std::make_unique<Car>(*world, carProps, leftStart, 0);
     agentCar  = std::make_unique<Car>(*world, carProps, rightStart, 0);
 
@@ -99,7 +99,6 @@ void GameScene::ResetPositions() {
     b2Body_SetLinearVelocity(ball->GetBodyId(), {0, 0});
     b2Body_SetAngularVelocity(ball->GetBodyId(), 0);
 
-    std::cout << "[DEBUG] ResetPositions(): Ball reset to start position.\n";
 }
 
 void GameScene::Update(float deltaTime) {
@@ -235,10 +234,6 @@ void GameScene::ResetEpisode() {
 
     leftScore = 0;
     rightScore = 0;
-
-    // Notify agents (if exist)
-    if (agentA) agentA->OnEpisodeBegin();
-    if (agentB) agentB->OnEpisodeBegin();
 }
 
 GameScene::Observation GameScene::GetObservation(int agent_id) const {
