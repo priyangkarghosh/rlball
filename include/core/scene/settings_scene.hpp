@@ -11,12 +11,15 @@ public:
     ~SettingsScene();           
 
     void Load() override; 
+    void Unload() override;
     void Update(float deltaTime) override;
     void Draw() override;
 
     static bool* getDiffStateArray();
 
     static float getVolumeRatio();
+
+    const char* Name() const { return "SettingsScene"; }
 
 private:
     Texture2D backgroundTexture;

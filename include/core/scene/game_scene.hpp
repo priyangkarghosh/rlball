@@ -12,56 +12,57 @@
 
 class GameScene : public Scene {
 private:
-    // physics world
-    std::unique_ptr<World> world;
     RenderStyle renderStyle;
-
-    // game objects
     CarProperties carProps;
     std::unique_ptr<Car> playerCar;
     std::unique_ptr<Car> agentCar;
-
-    // agent controller
-    std::unique_ptr<Agent> agent;
-
-    // ball
     std::unique_ptr<Ball> ball;
-
-    // arena
     ArenaProperties arenaProps;
     std::unique_ptr<Arena> arena;
+
+    // 🔽 move this to the bottom 🔽
+    std::unique_ptr<World> world;
 
     b2Vec2 arenaPosPixels;
     b2Vec2 arenaSizePixels;
     float goalWidthPixels;
     float goalDepthPixels;
 
-    // game stats
-    int leftScore =  0;
+    int leftScore  = 0;
     int rightScore = 0;
-    int timer = 10;
+    int timer = 120;
     float timeAccumulator = 0;
 
     void DrawUI();
-    
-    
+
 public:
     GameScene() {};
     ~GameScene() {};
-   
-    void Load();
+
+    std::unique_ptr<Agent> agentA;
+    std::unique_ptr<Agent> agentB;
+    bool headlessMode = false;
+
+    void Load() override;  // Calls Load(false)
+    void Load(bool headless);  // The actual implementation
+    void Unload() override;
     void Update(float deltaTime);
     void FixedUpdate(float fixedDeltaTime);
     void Draw();
+    void ResetEpisode();
 
     struct Observation {
         float agent_x, agent_y;
         float ball_x, ball_y;
+        float player_x, player_y;
     };
-    
-    Observation GetObservation() const;
-    float ComputeReward() const;
-    Agent& GetAgent() const { return *agent; }
+
+    Observation GetObservation(int agent_id) const;
+    float ComputeReward(int agent_id) const;
     int GetTimer() const { return timer; }
     void ResetPositions();
+    const char* Name() const { return "GameScene"; }
+    Car* GetPlayerCar() const { return playerCar.get(); }
+    Car* GetAgentCar()  const { return agentCar.get();  }
+    World* GetWorld()   const { return world.get();     }
 };

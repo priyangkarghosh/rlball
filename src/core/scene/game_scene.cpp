@@ -1,60 +1,105 @@
 #include "core/scene/game_scene.hpp"
+#include <iostream>
 
-void GameScene::Load() {
-    // Create the physics world
-    // 4 substeps for stability, 50 pixels = 1 meter
+void GameScene::Load(bool headless) {
+    std::cout << "[DEBUG] Entered GameScene::Load" << std::endl;
+    headlessMode = headless;
     world = std::make_unique<World>();
     renderStyle = RenderStyle();
+    std::cout << "[DEBUG] Render style ok" << std::endl;
 
-    // Get the Box2D world ID
     b2WorldId worldId = world->GetWorldId();
     arenaPosPixels = {640.0f, 360.0f};
     arenaSizePixels = {760.0f, 560.0f};
     goalWidthPixels = 160.0f;
     goalDepthPixels = 100.0f;
 
-    // setup arena
     arenaProps = {
         .position = world->PixelsToMeters(b2Vec2{640.0f, 360.0f}),
         .size = world->PixelsToMeters(b2Vec2{760.0f, 560.0f}),
         .cornerRadius = world->PixelsToMeters(120.0f),
         .bevelSegments = 8,
-        .goalWidth = world->PixelsToMeters(160.0f),
-        .goalDepth = world->PixelsToMeters(100.0f),
+        .goalWidth = world->PixelsToMeters(b2Vec2{160.0f, 0.0f}).x,
+        .goalDepth = world->PixelsToMeters(b2Vec2{100.0f, 0.0f}).x,
         .wallThickness = 0.2f
     };
     arena = std::make_unique<Arena>(*world, arenaProps);
-    
-    // setup cars
+
     carProps = CarProperties{};
 
-    b2Vec2 playerStartPos = world->PixelsToMeters(b2Vec2{400.0f, 300.0f});
-    playerCar = std::make_unique<Car>(*world, carProps, playerStartPos, 0);
+    b2Vec2 leftStart  = world->PixelsToMeters(b2Vec2{400.0f, 300.0f});
+    b2Vec2 rightStart = world->PixelsToMeters(b2Vec2{600.0f, 300.0f});
+    playerCar = std::make_unique<Car>(*world, carProps, leftStart, 0);
+    agentCar  = std::make_unique<Car>(*world, carProps, rightStart, 0);
 
-    b2Vec2 agentCarStartPos = world->PixelsToMeters(b2Vec2{600.0f, 300.0f});
-    agentCar = std::make_unique<Car>(*world, carProps, agentCarStartPos, 0);
+    // Ball
+    b2Vec2 ballStart = world->PixelsToMeters(b2Vec2{640.0f, 360.0f});
+    ball = std::make_unique<Ball>(*world, ballStart, world->PixelsToMeters(20.0f));
+
+    // === Create agents ===
+    agentA = std::make_unique<Agent>(*agentCar);
+    agentA->SetActionRepeat(8);
+    agentA->SetParentScene(this);   // ✅ add this
+    agentA->agentID = 1;            // 1 = right side AI
+
+    if (headlessMode) {
+        agentB = std::make_unique<Agent>(*playerCar);
+        agentB->SetActionRepeat(8);
+        agentB->SetParentScene(this);  // ✅ add this too
+        agentB->agentID = 0;
+    } else {
+        bool connected = agentA->ConnectToInferenceServer("127.0.0.1", 6000);
+        if (!connected)
+            std::cerr << "[WARN] Could not connect to PPO inference server. Falling back to random policy.\n";
+    }
+
+    std::cout << "[DEBUG] GameScene::Load() completed" << std::endl;
+}
+
+void GameScene::Unload() {
+    std::cout << "[DEBUG] GameScene::Unload() started" << std::endl;
     
-    // create the RL agent to control the agent car
-    agent = std::make_unique<Agent>(*agentCar);
-    agent->SetActionRepeat(8);
+    // Clean up game objects
+    // Using smart pointers (unique_ptr), so just reset them
+    if (agentA) {
+        agentA.reset();
+    }
+    if (agentB) {
+        agentB.reset();
+    }
+    if (ball) {
+        ball.reset();
+    }
+    if (playerCar) {
+        playerCar.reset();
+    }
+    if (agentCar) {
+        agentCar.reset();
+    }
+    if (arena) {
+        arena.reset();
+    }
+    if (world) {
+        world.reset();
+    }
     
-    // create the ball
-    b2Vec2 ballStartPosition = world->PixelsToMeters(b2Vec2{640.0f, 360.0f});
-    ball = std::make_unique<Ball>(*world, ballStartPosition, world->PixelsToMeters(20.0f));
+    std::cout << "[DEBUG] GameScene::Unload() completed" << std::endl;
 }
 
 void GameScene::ResetPositions() {
-    // Reset Ball
-    b2Body_SetTransform(ball->GetBodyId(), world->PixelsToMeters((b2Vec2){640.0f, 360.0f}), b2MakeRot(0));
+    if (!world || !ball || !playerCar || !agentCar) {
+        std::cerr << "[WARN] ResetPositions() called before world or entities were initialized!\n";
+        return;
+    }
+
+    // --- Reset Ball ---
+    b2Body_SetTransform(ball->GetBodyId(),
+                        world->PixelsToMeters(b2Vec2{640.0f, 360.0f}),
+                        b2MakeRot(0));
     b2Body_SetLinearVelocity(ball->GetBodyId(), {0, 0});
     b2Body_SetAngularVelocity(ball->GetBodyId(), 0);
 
-    // reset player cars
-    b2Vec2 playerStartPos = world->PixelsToMeters(b2Vec2{400.0f, 300.0f});
-    playerCar = std::make_unique<Car>(*world, carProps, playerStartPos, 0);
-
-    b2Vec2 agentCarStartPos = world->PixelsToMeters(b2Vec2{600.0f, 300.0f});
-    agentCar = std::make_unique<Car>(*world, carProps, agentCarStartPos, 0);
+    std::cout << "[DEBUG] ResetPositions(): Ball reset to start position.\n";
 }
 
 void GameScene::Update(float deltaTime) {
@@ -70,13 +115,14 @@ void GameScene::Update(float deltaTime) {
     if (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT)) steerInput = -1.0f;
     if (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT)) steerInput = 1.0f;
     
+    
     // Set car inputs
     playerCar->SetDriving(driveInput);
     playerCar->SetSteering(steerInput);
     playerCar->SetBoost(IsKeyDown(KEY_SPACE));
     
     // Update agent for its car
-    if (agent) agent->Update(deltaTime);
+    if (agentA) agentA->Update(deltaTime);
 }
 
 void GameScene::FixedUpdate(float fixedDeltaTime) {
@@ -179,21 +225,54 @@ void GameScene::DrawUI() {
     DrawText(timeText, centerX - MeasureText(timeText, timerFontSize) / 2, 20, timerFontSize, RAYWHITE);
 }
 
-GameScene::Observation GameScene::GetObservation() const {
-    b2Vec2 agentPos = agentCar->Position();
-    b2Vec2 ballPos = ball->Position();
+void GameScene::ResetEpisode() {
+    std::cout << "[DEBUG] GameScene::ResetEpisode() called" << std::endl;
+
+    // Reset timer
+    timer = 2 * 60;
+
+    ResetPositions();
+
+    leftScore = 0;
+    rightScore = 0;
+
+    // Notify agents (if exist)
+    if (agentA) agentA->OnEpisodeBegin();
+    if (agentB) agentB->OnEpisodeBegin();
+}
+
+GameScene::Observation GameScene::GetObservation(int agent_id) const {
+    // agent_id == 0 → left car's perspective
+    // agent_id == 1 → right car's perspective
+
+    const Car* self;
+    const Car* opponent;
+
+    if (agent_id == 0) {
+        self     = playerCar.get();
+        opponent = agentCar.get();
+    } else {
+        self     = agentCar.get();
+        opponent = playerCar.get();
+    }
+
+    b2Vec2 selfPos  = self->Position();
+    b2Vec2 otherPos = opponent->Position();
+    b2Vec2 ballPos  = ball->Position();
+
     Observation obs;
-    obs.agent_x = agentPos.x;
-    obs.agent_y = agentPos.y;
-    obs.ball_x = ballPos.x;
-    obs.ball_y = ballPos.y;
+    obs.agent_x  = selfPos.x;
+    obs.agent_y  = selfPos.y;
+    obs.player_x = otherPos.x;
+    obs.player_y = otherPos.y;
+    obs.ball_x   = ballPos.x;
+    obs.ball_y   = ballPos.y;
     return obs;
 }
 
-float GameScene::ComputeReward() const {
-    // simple shaping: encourage getting close to ball
-    b2Vec2 agentPos = agentCar->Position();
+float GameScene::ComputeReward(int agent_id) const {
+    const Car* self = (agent_id == 0) ? playerCar.get() : agentCar.get();
+    b2Vec2 selfPos = self->Position();
     b2Vec2 ballPos = ball->Position();
-    float dist = b2Distance(agentPos, ballPos);
-    return -dist;
+    return -b2Distance(selfPos, ballPos);
 }

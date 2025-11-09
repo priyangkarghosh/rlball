@@ -1,43 +1,75 @@
 #include "core/scene/menu_scene.hpp"
+#include <iostream>
 
 MenuScene::MenuScene() {}
 MenuScene::~MenuScene() {
-    // Free the memory
-    UnloadTexture(backgroundTexture);
-    UnloadTexture(LogoTexture);
-    if (PlayButton)
+    // Unload is called before destructor, so just clean up pointers
+    if (PlayButton) {
         delete PlayButton;
-    if (SettingsButton)
+        PlayButton = nullptr;
+    }
+    if (SettingsButton) {
         delete SettingsButton;
-    if (QuitButton)
+        SettingsButton = nullptr;
+    }
+    if (QuitButton) {
         delete QuitButton;
+        QuitButton = nullptr;
+    }
+}
+
+void GameScene::Load() {
+    std::cout << "[DEBUG] Entered GameScene::Load" << std::endl;
+    Load(false); // Call the overloaded version with headless=false
 }
 
 void MenuScene::Load() {
+    std::cout << "[DEBUG] MenuScene::Load() started" << std::endl;
+    
     // Load background and logo
     backgroundTexture = LoadTexture("include/assets/soccer_pitch.png");
     LogoTexture = LoadTexture("include/assets/RL_BALL_LOGO.png");
 
-    //Load temporary buttons to get measurements
-    Texture2D play_button_temp = LoadTexture("include/assets/Play_button.png");
-    Texture2D settings_button_temp = LoadTexture("include/assets/Setting_button.png");
-    Texture2D exit_button_temp = LoadTexture("include/assets/Exit_button.png");
+    // OPTION 1: If Button constructor loads its own texture internally
+    // Just create buttons with estimated positions and center them manually later
+    PlayButton = new Button("include/assets/Play_button.png", 
+                           {640.0f - 118.0f, 360.0f - 50.0f}, 1);  // Approx center
+    SettingsButton = new Button("include/assets/Setting_button.png", 
+                               {640.0f - 115.0f, 360.0f + 50.0f}, 1);
+    QuitButton = new Button("include/assets/Exit_button.png", 
+                           {640.0f - 116.5f, 360.0f + 150.0f}, 1);
 
-    //Get button widths
-    int play_button_width = play_button_temp.width;
-    int Settings_button_width = settings_button_temp.width;
-    int Exit_button_width = exit_button_temp.width;
+    std::cout << "[DEBUG] MenuScene::Load() completed" << std::endl;
+}
 
-   
-    // Create buttons and position them in the center of the screen
-    PlayButton =  new Button("include/assets/Play_button.png", {(GetScreenWidth()- play_button_width)/2.0f, GetScreenHeight()/2.0f-50 }, 1);
-    SettingsButton = new Button("include/assets/Setting_button.png", {(GetScreenWidth()- Settings_button_width)/2.0f, GetScreenHeight()/2.0f + 50}, 1);
-    QuitButton =  new Button("include/assets/Exit_button.png", {((GetScreenWidth()- Exit_button_width)/2.0f), (GetScreenHeight()/2.0f+150)}, 1);
-
-    // Unload temporary buttons
-    UnloadTexture(play_button_temp);
-    UnloadTexture(settings_button_temp);
-    UnloadTexture(exit_button_temp);
+void MenuScene::Unload() {
+    std::cout << "[DEBUG] MenuScene::Unload() started" << std::endl;
+    
+    // Unload textures FIRST
+    if (backgroundTexture.id != 0) {
+        UnloadTexture(backgroundTexture);
+        backgroundTexture.id = 0;
+    }
+    if (LogoTexture.id != 0) {
+        UnloadTexture(LogoTexture);
+        LogoTexture.id = 0;
+    }
+    
+    // Delete buttons (which should unload their own textures)
+    if (PlayButton) {
+        delete PlayButton;
+        PlayButton = nullptr;
+    }
+    if (SettingsButton) {
+        delete SettingsButton;
+        SettingsButton = nullptr;
+    }
+    if (QuitButton) {
+        delete QuitButton;
+        QuitButton = nullptr;
+    }
+    
+    std::cout << "[DEBUG] MenuScene::Unload() completed" << std::endl;
 }
 
 void MenuScene::Update(float deltaTime) {
@@ -59,11 +91,15 @@ void MenuScene::Update(float deltaTime) {
     }
 
     if (PlayButton->isPressed(mousePoint, mouse)) {
+        std::cout << "[TRACE] Play pressed – queueing LoadScene(GameScene)" << std::endl;
         LoadScene(new GameScene());
+        return;
     }
 
     if (SettingsButton->isPressed(mousePoint, mouse)) {
+        std::cout << "[TRACE] Settings pressed – queueing LoadScene(SettingsScene)" << std::endl;
         LoadScene(new SettingsScene());
+        return;
     }
 
     if (QuitButton->isPressed(mousePoint, mouse)) {
@@ -72,24 +108,25 @@ void MenuScene::Update(float deltaTime) {
 }
 
 void MenuScene::Draw() {
+    // Validate textures before drawing
+    if (backgroundTexture.id == 0 || LogoTexture.id == 0) {
+        std::cout << "[ERROR] MenuScene::Draw() - Invalid textures!" << std::endl;
+        return;
+    }
 
-   // Draw background and logo 
-
-   //Using pro here to allow image to stretch to fit the screen
-   DrawTexturePro(
+    // Draw background and logo 
+    DrawTexturePro(
         backgroundTexture,
-        { 0,0, (float)backgroundTexture.width, (float)backgroundTexture.height }, { 0, 0,(float) GetScreenWidth(), (float)GetScreenHeight() },
+        { 0,0, (float)backgroundTexture.width, (float)backgroundTexture.height }, 
+        { 0, 0,(float) GetScreenWidth(), (float)GetScreenHeight() },
         {0,0},0.0f,
         WHITE
-   );
+    );
 
-   //Using ex because stretching is not needed
-   DrawTextureEx(LogoTexture, titlePosition, 0.0f, 0.7f, WHITE);
-
+    DrawTextureEx(LogoTexture, titlePosition, 0.0f, 0.7f, WHITE);
 
     // Draw buttons
-    PlayButton->Draw();
-    SettingsButton->Draw();
-    QuitButton->Draw();
+    if (PlayButton) PlayButton->Draw();
+    if (SettingsButton) SettingsButton->Draw();
+    if (QuitButton) QuitButton->Draw();
 }
-

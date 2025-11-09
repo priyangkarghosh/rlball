@@ -25,6 +25,10 @@
   #include <ws2tcpip.h>
   #pragma comment(lib, "ws2_32.lib")
   #define CLOSESOCKET closesocket
+  extern "C" {
+        __declspec(dllexport) unsigned long NvOptimusEnablement = 0x00000001;
+        __declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1;
+    }
 #else
   #include <sys/socket.h>
   #include <netinet/in.h>
@@ -89,12 +93,13 @@ static void RunGame() {
     // initialize timing variables
     float elapsedFixedTime = 0.0f;
     Scene::LoadScene(new MenuScene());
+    Scene::ProcessSceneChange();
 
     while (!WindowShouldClose()) {
         const float deltaTime = GetFrameTime();
 
         Scene::currentScene->Update(deltaTime);
-
+        
         elapsedFixedTime += deltaTime;
         while (elapsedFixedTime >= FIXED_DELTA_TIME) {
             elapsedFixedTime -= FIXED_DELTA_TIME;
@@ -108,6 +113,8 @@ static void RunGame() {
         // Update music buffer with new stream data
         SetMusicVolume(gameMusic, SettingsScene::getVolumeRatio());
         UpdateMusicStream(gameMusic);
+
+        Scene::ProcessSceneChange();
     }
 
     Scene::currentScene->Unload();
@@ -174,6 +181,43 @@ struct SimpleEnv {
     bool done() const {
         return timer <= 0;
     }
+};
+
+struct HeadlessEnv {
+    std::unique_ptr<GameScene> scene;
+    const float fixedDeltaTime = 1.0f / 60.0f;
+    int repeat = 8;
+
+    HeadlessEnv() {
+        Scene::currentScene = nullptr;
+        scene = std::make_unique<GameScene>();
+        scene->Load(true); // <-- headless self-play mode
+    }
+
+    void reset() {
+        scene->ResetPositions();
+        scene->agentA->OnEpisodeBegin();
+        scene->agentB->OnEpisodeBegin();
+    }
+
+    void step_actions(int a1, int a2) {
+        scene->agentA->SetActionByIndex(a1);
+        scene->agentB->SetActionByIndex(a2);
+        for (int i = 0; i < repeat; ++i)
+            scene->FixedUpdate(fixedDeltaTime);
+    }
+
+    std::vector<float> get_obs(int agent_id) const {
+        auto o = scene->GetObservation(agent_id);
+        return { o.agent_x, o.agent_y, o.player_x, o.player_y, o.ball_x, o.ball_y };
+    }
+
+    float get_reward(int agent_id) const {
+        // symmetrical or inverse depending on training goal
+        return scene->ComputeReward(agent_id);
+    }
+
+    bool done() const { return scene->GetTimer() <= 0; }
 };
 
 static void RunTrainingServer() {
@@ -257,8 +301,8 @@ static void RunTrainingServer() {
 #endif
 
     // ---- Headless env (no Raylib, no Box2D) ----
-    SimpleEnv env;
-    std::cout << "[DEBUG] Headless SimpleEnv ready" << std::endl;
+    HeadlessEnv env;
+    std::cout << "[DEBUG] HeadlessEnv ready" << std::endl;
 
     char buffer[4096];
     std::string carry;
@@ -304,16 +348,25 @@ static void RunTrainingServer() {
 
                 if (cmd == "reset") {
                     env.reset();
-                    resp = {{"obs", {env.agent_x, env.agent_y, env.ball_x, env.ball_y}}};
-                } else if (cmd == "step") {
-                    int action = req.value("action", 0);
-                    env.step_action(action);
-                    float r = env.reward();
-                    bool d = env.done();
                     resp = {
-                        {"obs", {env.agent_x, env.agent_y, env.ball_x, env.ball_y}},
-                        {"reward", r},
-                        {"done", d}
+                        {"obsA", env.get_obs(0)},
+                        {"obsB", env.get_obs(1)}
+                    };
+                } else if (cmd == "step") {
+                    int a1 = req.value("actionA", 0);
+                    int a2 = req.value("actionB", 0);
+                    env.step_actions(a1, a2);
+                    resp = {
+                        {"obsA", env.get_obs(0)},
+                        {"obsB", env.get_obs(1)},
+                        {"rewardA", env.get_reward(0)},
+                        {"rewardB", env.get_reward(1)},
+                        {"done", env.done()}
+                    };
+                } else if (cmd == "observe") {
+                    resp = {
+                        {"obsA", env.get_obs(0)},
+                        {"obsB", env.get_obs(1)}
                     };
                 } else {
                     resp = {{"error", "unknown_cmd"}};

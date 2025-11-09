@@ -3,6 +3,8 @@
 #include <memory>
 #include <vector>
 
+class GameScene; // forward declare
+
 class Agent {
 public:
     struct Action {
@@ -45,6 +47,10 @@ public:
         float logProb;
         float value;
     };
+
+    bool ConnectToInferenceServer(const std::string& host, int port);
+    void SetParentScene(GameScene* scene) { parentScene = scene; }
+    int agentID = 1;  // 0 or 1 depending on which car this is
 
     Agent(Car& controlledCar);
     ~Agent();
@@ -102,6 +108,10 @@ private:
     std::vector<Experience> experienceBuffer;
     float currentLogProb;
     float currentValue;
+
+    bool useInference;
+    int sockfd;
+    GameScene* parentScene;
     
     // RNG for random agent
     struct RNGState;

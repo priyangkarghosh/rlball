@@ -11,8 +11,10 @@ public:
     ~MenuScene();           
 
     void Load() override;   
+    void Unload() override;
     void Update(float deltaTime) override; 
     void Draw() override;   
+    const char* Name() const { return "MenuScene"; }
 
 private:
     Texture2D backgroundTexture;
