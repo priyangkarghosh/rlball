@@ -1,5 +1,4 @@
 #include "environment/env.hpp"
-#include <iostream>
 
 Env::Env(uint16_t port) {
     channel = std::make_unique<Channel>(port, true);
@@ -22,7 +21,7 @@ bool Env::Init() {
     std::cout << "[INFO] Channel initialized.\n";
 
     // init handshake
-    PacketTypes::Handshake hs{};
+    Packets::Handshake hs{};
     hs.version = 1;
     strncpy(hs.msg, "Hello Python!\0", sizeof(hs.msg));
 
@@ -41,7 +40,7 @@ bool Env::Init() {
         return false;
     }
 
-    auto handshake = PacketTypes::Handshake::FromPacket(pkt);
+    auto handshake = Packets::Handshake::FromPacket(pkt);
     std::cout << "[INFO] Received handshake: version=" 
             << handshake.version 
             << ", msg=" << handshake.msg << "\n";
@@ -56,47 +55,28 @@ void Env::Close() {
     if (channel) channel->Close();
 }
 
-void Env::SendObservation(const PacketTypes::Observation& obs) {
-    Packet pkt = obs.ToPacket();
-    if (!channel->SendPacket(pkt)) {
+void Env::Update(bool draw) {
+    auto step = simulation->Step(inputA, inputB);
+    if (!step.has_value()) return;
+
+    Packets::Step& stepPkt = *step;
+    if (!channel->SendPacket(stepPkt.ToPacket())) {
         std::cerr << "[ERROR] Failed to send observation.\n";
         throw std::runtime_error("Connection closed");
     }
-}
 
-PacketTypes::Response Env::ReceiveResponse() {
     Packet pkt;
     if (channel->ReceivePacket(pkt)) {
-        if (pkt.header.type == RESET) {
-            simulation->Reset();
-            return PacketTypes::Response();
-        } return PacketTypes::Response::FromPacket(pkt);
+        if (pkt.header.type == RESET) simulation->Reset();
+        else if (pkt.header.type == RESPONSE) {
+            auto resp = Packets::Response::FromPacket(pkt);
+            inputA = resp.actions[0];
+            inputB = resp.actions[1];
+        }
     } else {
         std::cerr << "[ERROR] Connection dropped or failed to receive response.\n";
         throw std::runtime_error("Connection closed");
     }
-}
-
-void Env::Step(bool draw) {
-    simulation->Step(inputA, inputB);
-
-    PacketTypes::Observation obsA{}, obsB{};
-    simulation->GetObservations(obsA, obsB);
-    
-    auto query = [this](PacketTypes::Observation& obs, AgentInput& input) {
-        // send observation to python
-        SendObservation(obs);
-
-        // wait and apply response
-        auto response = ReceiveResponse();
-        input.driveInput = response.driveInput;
-        input.steerInput = response.steerInput;
-        input.boostActive = response.boostActive;
-    };
-    
-    // query with agent a, then agent b
-    query(obsA, inputA);
-    query(obsB, inputB);
 
     // draw for debugging
     if (draw) simulation->Draw();

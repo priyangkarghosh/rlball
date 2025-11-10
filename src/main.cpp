@@ -115,7 +115,7 @@ static void RunGame() {
 static void RunTrainingServer() {
     Env env(5555);
     if (!env.Init()) return;
-    while (true) { env.Step(); }
+    while (true) { env.Update(); }
     env.Close();
 }
 
@@ -130,7 +130,7 @@ static void RunVisualTrainingServer() {
 
     while (!WindowShouldClose()) {
         BeginDrawing();
-        env.Step(true);
+        env.Update(true);
         EndDrawing();
 
         //std::this_thread::sleep_for(std::chrono::milliseconds(5));

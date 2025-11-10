@@ -1,10 +1,14 @@
-from stable_baselines3 import PPO
-from stable_baselines3.common.vec_env import DummyVecEnv, VecNormalize
 import torch
+import supersuit as ss
+from supersuit.vector.sb3_vector_wrapper import SB3VecEnvWrapper
 from env import Env
 from scheduler import linear_schedule
+from stable_baselines3 import PPO
+from stable_baselines3.common.vec_env import VecNormalize
 
-env = DummyVecEnv([lambda: Env()])
+env = Env()
+env = ss.pettingzoo_env_to_vec_env_v1(env)
+env = SB3VecEnvWrapper(env)
 env = VecNormalize(env, norm_obs=True, norm_reward=True, clip_obs=10.0)
 
 policy_kwargs = dict(

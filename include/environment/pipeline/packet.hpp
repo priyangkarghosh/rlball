@@ -4,7 +4,7 @@
 
 enum PacketTypes {
     HANDSHAKE=0,
-    OBSERVATION,
+    STEP,
     RESPONSE,
     RESET
 };

@@ -5,19 +5,16 @@
 #include "core/entity/car.hpp"
 #include "core/entity/ball.hpp"
 #include "core/agent/agent.hpp"
-#include "environment/packets/observation.hpp"
+#include "environment/agent.hpp"
+#include "environment/packets/step.hpp"
 #include "environment/packets/response.hpp"
+#include <optional>
 #include <memory>
 
 enum Side {
     LEFT = 0,
-    RIGHT = 1
-};
-
-struct AgentInput {
-    float driveInput;
-    float steerInput;
-    bool boostActive;
+    RIGHT = 1,
+    NONE = 2,
 };
 
 class Simulation {
@@ -40,22 +37,31 @@ private:
     // arena
     ArenaProperties arenaProps;
     std::unique_ptr<Arena> arena; 
+
+    // state variables
+    Side scorer;
+    double currentTime;
+
+    // ball tracking
+    double previousBallContactTime;
+    int previousBallContactEntity;
     
     // 
-    void ApplyInput(const AgentInput& input, Car& car) {
+    void ApplyInput(const AgentAction& input, Car& car) {
         car.SetDriving(input.driveInput);
         car.SetSteering(input.steerInput);
         car.SetBoost(input.boostActive);
     }
 
     float CalculateReward(const Side side, const Car& car) const;
+    AgentObservation GetObservation(const Side side, const Car& self, const Car& opp) const;
+    static bool PreSolveCallback(b2ShapeId shapeIdA, b2ShapeId shapeIdB, b2Manifold* manifold, void* context);
     
 public:
     Simulation(float step=0.01666f);
     ~Simulation() {};
 
     void Reset();
-    void Step(const AgentInput& a, const AgentInput& b);
-    void GetObservations(PacketTypes::Observation& obsA, PacketTypes::Observation& obsB);
+    std::optional<Packets::Step> Step(const AgentAction& a, const AgentAction& b);
     void Draw();
 };

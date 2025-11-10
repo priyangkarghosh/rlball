@@ -8,12 +8,13 @@
 
 Tire::Tire(
     World& world,
+    int carEntityId,
     b2Vec2 position, 
     float angle,
     float width, 
     float height,
     bool steerable
-) : world(world),
+) : Entity(world, carEntityId),
     steerable(steerable) 
 {
     // create dynamic body
@@ -21,12 +22,15 @@ Tire::Tire(
     bodyDef.type = b2_dynamicBody;
     bodyDef.position = position;
     bodyDef.rotation = b2MakeRot(angle);
-    this->bodyId = b2CreateBody(world.GetWorldId(), &bodyDef);
+    bodyId = b2CreateBody(world.GetWorldId(), &bodyDef);
    
     // create tire shape
     b2Polygon hitbox = b2MakeBox(width / 2.0f, height / 2.0f);
     b2ShapeDef shapeDef = b2DefaultShapeDef();
     b2CreatePolygonShape(bodyId, &shapeDef, &hitbox);
+
+    // set user data
+    SetBodyUserData();
 }
 
 void Tire::Update(float deltaTime, float driveInput, bool isBoosting, const CarProperties& props) {

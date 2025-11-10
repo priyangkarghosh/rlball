@@ -1,28 +1,36 @@
 #pragma once
 #include "environment/pipeline/channel.hpp"
 #include "environment/pipeline/packet.hpp"
+#include "environment/agent.hpp"
 #include <cstring>
 
-namespace PacketTypes {
+namespace Packets {
 
 // sent from python to env
-#pragma pack(push, 1)
 struct Response {
     // packet type
-    static const int type = RESPONSE;
+    static constexpr int type = RESPONSE;
 
-    float driveInput = 0;
-    float steerInput = 0;
-    int boostActive = 0; // whether it should attempt boosting
+    //
+    int numAgents;
+    std::vector<AgentAction> actions;
     
     static Response FromPacket(const Packet& pkt) {
         Response resp{};
         if (pkt.header.type != type) return resp;
-        if (pkt.payload.size() == sizeof(Response))
-            std::memcpy(&resp, pkt.payload.data(), sizeof(Response));
+        if (pkt.payload.size() < sizeof(int)) return resp;
+        
+        const uint8_t* ptr = pkt.payload.data();
+        std::memcpy(&resp.numAgents, ptr, sizeof(resp.numAgents));
+        ptr += sizeof(resp.numAgents);
+        
+        const size_t actionsSize = resp.numAgents * sizeof(AgentAction);
+        if (pkt.payload.size() != sizeof(int) + actionsSize) return resp;
+        
+        resp.actions.resize(resp.numAgents);
+        std::memcpy(resp.actions.data(), ptr, actionsSize);
         return resp;
     }
 };
-#pragma pack(pop)
 
 }

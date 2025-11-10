@@ -4,11 +4,11 @@
 #include <cstring>
 #include "environment/pipeline/packet.hpp"
 
-namespace PacketTypes {
+namespace Packets {
 
 #pragma pack(push, 1)
 struct Handshake {
-    static const int type = HANDSHAKE;
+    static constexpr int type = HANDSHAKE;
 
     uint32_t version;
     char msg[32];

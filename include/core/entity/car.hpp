@@ -3,18 +3,15 @@
 #include "raylib/raylib.h"
 #include "core/vfx/render_style.hpp"
 #include "core/entity/car_properties.hpp"
+#include "core/entity/entity.hpp"
 #include "core/entity/tire.hpp"
 #include "core/physics/world.hpp"
 #include <vector>
 #include <memory>
 
-class Car {
+class Car : public Entity {
 private:
-    // world reference
-    World& world;
-
     // car properties
-    b2BodyId bodyId;
     const CarProperties& props;
    
     // tire system
@@ -43,7 +40,7 @@ public:
     );
     ~Car();
     
-    void Update(float deltaTime);
+    void Update(float deltaTime) override;
     void Draw(const RenderStyle& style, int teamId);
     
     // input setters
@@ -52,12 +49,6 @@ public:
     inline void SetBoost(bool boosting) { boostActive = boosting; }
     
     // getters
-    inline b2Vec2 Position() const { return b2Body_GetPosition(bodyId); }
-    inline b2Vec2 Velocity() const { return b2Body_GetLinearVelocity(bodyId); }
-    inline float Speed() const { return b2Length(b2Body_GetLinearVelocity(bodyId)); }
-    inline b2Rot Rotation() const { return b2Body_GetRotation(bodyId); }
-    inline float Angle() const { return b2Rot_GetAngle(this->Rotation()); }
-    inline float AngularVelocity() const { return b2Body_GetAngularVelocity(bodyId); }
     inline float CurrentBoost() const { return currentBoost; }
     inline float CurrentBoostRatio() const { return currentBoost / props.maxBoostAmount; }
     inline float CurrentBoostPercentage() const { return this->CurrentBoostRatio() * 100.0f; }
@@ -66,7 +57,6 @@ public:
     inline float GetSteerInput() const { return steerInput; }
     inline bool IsBoosting() const { return isBoosting; }
     inline const CarProperties& Properties() const { return props; }
-    inline b2BodyId GetBodyId() const { return bodyId; }
     
     // tire access
     inline const std::vector<std::unique_ptr<Tire>>& GetTires() const { return tires; }

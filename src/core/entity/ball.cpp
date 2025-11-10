@@ -6,7 +6,7 @@ Ball::Ball(
     float radius,
     float friction,
     float restitution
-) : world(world), 
+) : Entity(world), 
     radius(radius),
     pixelRadius(world.MetersToPixels(radius))
 {    
@@ -28,6 +28,9 @@ Ball::Ball(
     shapeDef.material.friction = friction;
     shapeDef.material.restitution = restitution;
     b2CreateCircleShape(bodyId, &shapeDef, &circle);
+
+    // set user data
+    SetBodyUserData();
 }
 
 Ball::~Ball() {

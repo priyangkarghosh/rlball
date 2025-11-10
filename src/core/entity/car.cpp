@@ -6,7 +6,7 @@ Car::Car(
     const CarProperties& props, 
     b2Vec2 position, 
     float angle
-) : world(world),
+) : Entity(world),
     props(props) 
 {
     // get world id
@@ -46,6 +46,7 @@ Car::Car(
         float tireAngle = b2Rot_GetAngle(b2Body_GetRotation(bodyId));
         auto tire = std::make_unique<Tire>(
             world,
+            entityId,
             tirePosition, 
             tireAngle,                
             props.tireWidth, 
@@ -55,7 +56,7 @@ Car::Car(
     
         b2RevoluteJointDef jointDef = b2DefaultRevoluteJointDef();
         jointDef.bodyIdA = bodyId;
-        jointDef.bodyIdB = tire->bodyId;
+        jointDef.bodyIdB = tire->GetBodyId();
         jointDef.localAnchorA = config.position;
         jointDef.localAnchorB = {0, 0};
         jointDef.enableLimit = true;
@@ -74,6 +75,7 @@ Car::Car(
     }
 
     currentBoost = props.maxBoostAmount;
+    SetBodyUserData();
 }
 
 Car::~Car() {
