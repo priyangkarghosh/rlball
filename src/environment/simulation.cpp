@@ -1,6 +1,6 @@
 #include "environment/simulation.hpp"
 
-static constexpr int TRUNCATION_TIME = 30; // seconds
+static constexpr int TRUNCATION_TIME = 25; // seconds
 
 // simulaiton environment for the agent
 Simulation::Simulation(
@@ -31,7 +31,6 @@ Simulation::Simulation(
     
     // set up agents
     carProps = CarProperties{};
-    this->Reset();
 }
 
 void Simulation::GenerateZones(float safetyMargin) {
@@ -174,54 +173,74 @@ std::optional<Packets::Step> Simulation::Step(const AgentAction& a, const AgentA
 }
 
 float Simulation::CalculateReward(const Side side, const Car& car) const {
-    if (scorer != NONE) return (scorer == side) ? 100.0f : -100.0f;
+    // Sparse reward: goal scoring
+    if (scorer != NONE) return (scorer == side) ? 150.0f : -150.0f;
     
     float reward = 0.0f;
     
-    // ball touch reward
-    if (previousBallContactEntity == car.GetEntityId() && 
-        (currentTime - previousBallContactTime) <= step
-    ) {
-        reward += 5.0f;  // base touch reward
-        
-        // bonus for hitting with the front of the car
-        b2Vec2 carToBall = b2Sub(ball->Position(), car.Position());
-        b2Vec2 carToBallNorm = b2Normalize(carToBall);
-        b2Vec2 frontDirection = b2Body_GetWorldVector(car.GetBodyId(), {0, 1});
-        
-        float dotProduct = b2Dot(frontDirection, carToBallNorm);
-        float frontBonus = std::max(0.0f, dotProduct);  // 0 to 1 based on alignment
-        reward += frontBonus * 3.0f;
-    }
-    
-    // ball progression towards enemy goal
     float targetX = (side == LEFT) ? 
-        arenaProps.position.x + arenaProps.size.x / 2 :  // Right goal
-        arenaProps.position.x - arenaProps.size.x / 2;   // Left goal
+        arenaProps.position.x + arenaProps.size.x / 2 : 
+        arenaProps.position.x - arenaProps.size.x / 2;
+    float ballToGoalDir = (side == LEFT) ? 1.0f : -1.0f;
     
-    float ballDistToTarget = std::abs(ball->Position().x - targetX);
-    float maxDist = arenaProps.size.x;
-    float progressionReward = (1.0f - ballDistToTarget / maxDist) * 2.0f;
-    reward += progressionReward;
-    
-    // penalty for ball being on own side
-    float ownGoalX = (side == LEFT) ? 
-        arenaProps.position.x - arenaProps.size.x / 2 :  // Left goal
-        arenaProps.position.x + arenaProps.size.x / 2;   // Right goal
-    
-    float ballDistToOwnGoal = std::abs(ball->Position().x - ownGoalX);
-    float ownSidePenalty = (1.0f - ballDistToOwnGoal / maxDist) * -2.0f;
-    reward += ownSidePenalty;
-    
-    // proximity to ball reward (and penalty for being far)
     b2Vec2 carPos = car.Position();
     b2Vec2 ballPos = ball->Position();
     float distToBall = b2Length(b2Sub(ballPos, carPos));
-    float maxProximityDist = arenaProps.size.x / 2;
+    float maxDist = arenaProps.size.x / 2;
     
-    // Ranges from +1.5 (very close) to -1.5 (very far)
-    float proximityReward = (1.0f - distToBall / maxProximityDist) * 3.0f - 1.5f;
-    reward += proximityReward;
+    // Dense reward 1: Ball touch with directional analysis
+    if (previousBallContactEntity == car.GetEntityId() && 
+        (currentTime - previousBallContactTime) <= step * 3
+    ) {
+        b2Vec2 ballVel = ball->Velocity();
+        float velTowardGoal = ballVel.x * ballToGoalDir;
+        
+        if (velTowardGoal > 0) {
+            // Good hit! Reward based on how hard you hit it toward goal
+            reward += 5.0f + std::clamp(velTowardGoal * 0.5f, 0.0f, 10.0f);
+        } else {
+            // Bad hit! You hit it toward your own goal
+            reward += velTowardGoal * 0.5f;  // negative penalty proportional to speed
+        }
+        
+        // Small bonus for front-of-car hits (good car control)
+        b2Vec2 carToBall = b2Normalize(b2Sub(ballPos, carPos));
+        b2Vec2 frontDirection = b2Body_GetWorldVector(car.GetBodyId(), {0, 1});
+        float frontAlignment = std::max(0.0f, b2Dot(frontDirection, carToBall));
+        reward += frontAlignment * 2.0f;
+    }
+    
+    // Dense reward 2: Ball position (only reward, no penalty)
+    // Reward when ball is on enemy side
+    float centerX = arenaProps.position.x;
+    float ballX = ball->Position().x;
+    float halfWidth = arenaProps.size.x / 2;
+    
+    float ballPositionValue = ((ballX - centerX) * ballToGoalDir) / halfWidth;
+    if (ballPositionValue > 0) {
+        reward += ballPositionValue * 5.0f;  // 0 to +5 when ball is on enemy side
+    }
+    
+    // Dense reward 3: Moving toward ball (only reward, no penalty)
+    b2Vec2 carVel = b2Body_GetLinearVelocity(car.GetBodyId());
+    b2Vec2 carToBall = b2Sub(ballPos, carPos);
+    
+    if (distToBall > 0.01f && distToBall > maxDist * 0.1f) {
+        b2Vec2 carToBallNorm = b2Normalize(carToBall);
+        float velocityTowardBall = b2Dot(carVel, carToBallNorm);
+        
+        if (velocityTowardBall > 0) {
+            reward += std::min(velocityTowardBall * 0.5f, 3.0f);  // 0 to +3
+        }
+    }
+    
+    // Dense reward 4: Distance to ball (ONLY PENALTY)
+    // This is your requested "being far from ball" penalty
+    float normalizedDist = std::clamp(distToBall / maxDist, 0.0f, 1.0f);
+    if (normalizedDist > 0.5f) {  // Only penalize if far (more than half field away)
+        reward += (0.5f - normalizedDist) * 6.0f;  // 0 to -3 penalty when far
+    }
+
     return reward;
 }
 

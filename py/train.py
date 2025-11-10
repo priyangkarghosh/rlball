@@ -4,12 +4,13 @@ from supersuit.vector.sb3_vector_wrapper import SB3VecEnvWrapper
 from env import Env
 from scheduler import linear_schedule
 from stable_baselines3 import PPO
-from stable_baselines3.common.vec_env import VecNormalize
+from stable_baselines3.common.vec_env import VecNormalize, VecMonitor
 
 env = Env()
 env = ss.pettingzoo_env_to_vec_env_v1(env)
 env = SB3VecEnvWrapper(env)
 env = VecNormalize(env, norm_obs=True, norm_reward=True, clip_obs=10.0)
+env = VecMonitor(env)
 
 policy_kwargs = dict(
     activation_fn=torch.nn.Tanh,
@@ -24,18 +25,17 @@ model = PPO(
     env, 
     n_epochs=5,
     policy_kwargs=policy_kwargs,
-    learning_rate=linear_schedule(2e-4, 1e-5),
+    learning_rate=linear_schedule(1e-3, 1e-5),
     ent_coef=0.01,
     vf_coef=0.5,
     gamma=gamma,
-    verbose=3,
+    verbose=1,
     batch_size=batch_size,
     n_steps=n_steps,
-    tensorboard_log="logs",
     device="cpu"
 )
 
-model.learn(total_timesteps=50_000_000, log_interval=1000, progress_bar=True)
+model.learn(total_timesteps=50_000_000, log_interval=20, progress_bar=True)
 
 model.save("soccer_agent")
 env.save("vec_normalize.pkl")  # type: ignore
