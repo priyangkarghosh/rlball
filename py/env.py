@@ -15,7 +15,10 @@ class Env(ParallelEnv):
 
     def __init__(self, port=5555, obs_params: int = len(AgentObservation._fields_)):
         super().__init__()
-        
+
+        # define render mode
+        self.render_mode = None
+
         # define agents
         self.agents = self.possible_agents = ["agentA", "agentB"]
 
