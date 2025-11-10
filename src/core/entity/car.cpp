@@ -102,14 +102,30 @@ void Car::Update(float deltaTime) {
 }
 
 void Car::ApplyBoost(float deltaTime) {
-    if (!boostActive || currentBoost <= 0.0f) {
-        isBoosting = false;
-        return;
-    }
+    if (boostActive && currentBoost > 0.0f) {
+        // consume boost
+        currentBoost -= props.boostConsumptionRate * deltaTime;
+        currentBoost = std::max(currentBoost, 0.0f);
+        isBoosting = true;
+    } 
 
-    currentBoost -= props.boostConsumptionRate * deltaTime;
-    currentBoost = std::max(0.0f, currentBoost);
-    isBoosting = (currentBoost > 0.0f);
+    // otherwise, regenerate
+    else {
+        // check if the user stopped boosting or ran out
+        if (isBoosting) currentBoostCooldown = props.boostRegenDelay;
+        isBoosting = false;
+        
+        // tick the cooldown or regen boost
+        if (currentBoostCooldown > 0.0f)
+            currentBoostCooldown -= deltaTime;
+        else {
+            currentBoostCooldown = 0.0f;
+            currentBoost = std::min(
+                currentBoost + props.boostRegenerationRate * deltaTime, 
+                props.maxBoostAmount
+            );
+        }
+    }
 }
 
 void Car::Draw(const RenderStyle& style, int teamId) {

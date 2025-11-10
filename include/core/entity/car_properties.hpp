@@ -21,8 +21,8 @@ struct CarShape {
             },
             
             .tireConfigs = {
-                {{-0.25f,  0.3f}, true},  // front left
-                {{0.25f,  0.3f}, true},  // front right
+                {{-0.25f,  0.25f}, true},  // front left
+                {{0.25f,  0.25f}, true},  // front right
                 {{-0.3f, -0.4f}, false},  // rear left
                 {{0.3f, -0.4f}, false}  // rear right
             }
@@ -38,10 +38,12 @@ struct CarProperties {
    
     // boost
     float maxBoostAmount = 100.0f;
-    float boostConsumptionRate = 20.0f;
+    float boostConsumptionRate = 43.0f;
+    float boostRegenerationRate = 15.0f;
+    float boostRegenDelay = 2.5f; // seconds
    
     // steering (degrees)
-    float maxSteerAngle = 35.0f;
+    float maxSteerAngle = 42.0f;
    
     // physics
     float density = 1.0f;

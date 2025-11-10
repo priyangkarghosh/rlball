@@ -8,6 +8,7 @@
 #include "core/physics/world.hpp"
 #include <vector>
 #include <memory>
+#include <algorithm>
 
 class Car : public Entity {
 private:
@@ -18,11 +19,13 @@ private:
     std::vector<std::unique_ptr<Tire>> tires;
     std::vector<b2JointId> tireJoints;
    
-    // car state
+    // car state    
     float currentBoost;
-    float currentTraction;
+    float currentBoostCooldown;
     bool isBoosting = false;
-   
+
+    float currentTraction;
+
     // input state
     float driveInput = 0.0f;
     float steerInput = 0.0f;
