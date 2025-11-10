@@ -26,7 +26,7 @@ model = PPO(
     n_epochs=5,
     policy_kwargs=policy_kwargs,
     learning_rate=linear_schedule(1e-3, 1e-5),
-    ent_coef=0.01,
+    ent_coef=0.08,
     vf_coef=0.5,
     gamma=gamma,
     verbose=1,
@@ -35,7 +35,7 @@ model = PPO(
     device="cpu"
 )
 
-model.learn(total_timesteps=50_000_000, log_interval=20, progress_bar=True)
+model.learn(total_timesteps=500_000, log_interval=20, progress_bar=True)
 
 model.save("soccer_agent")
 env.save("vec_normalize.pkl")  # type: ignore

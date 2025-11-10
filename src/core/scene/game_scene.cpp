@@ -170,22 +170,3 @@ void GameScene::DrawUI() {
     // draw timer in the center
     DrawText(timeText, centerX - MeasureText(timeText, timerFontSize) / 2, 20, timerFontSize, RAYWHITE);
 }
-
-GameScene::Observation GameScene::GetObservation() const {
-    b2Vec2 agentPos = agentCar->Position();
-    b2Vec2 ballPos = ball->Position();
-    Observation obs;
-    obs.agent_x = agentPos.x;
-    obs.agent_y = agentPos.y;
-    obs.ball_x = ballPos.x;
-    obs.ball_y = ballPos.y;
-    return obs;
-}
-
-float GameScene::ComputeReward() const {
-    // simple shaping: encourage getting close to ball
-    b2Vec2 agentPos = agentCar->Position();
-    b2Vec2 ballPos = ball->Position();
-    float dist = b2Distance(agentPos, ballPos);
-    return -dist;
-}

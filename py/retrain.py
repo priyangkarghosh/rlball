@@ -1,13 +1,20 @@
 from stable_baselines3 import PPO
-from stable_baselines3.common.vec_env import DummyVecEnv, VecNormalize
+from stable_baselines3.common.vec_env import VecNormalize, VecMonitor
 import torch
 from env import Env
+import supersuit as ss
+from supersuit.vector.sb3_vector_wrapper import SB3VecEnvWrapper
 from scheduler import linear_schedule
 
-env = DummyVecEnv([lambda: Env()])
+env = Env()
+env = ss.pettingzoo_env_to_vec_env_v1(env)
+env = SB3VecEnvWrapper(env)
+
 env = VecNormalize.load("vec_normalize.pkl", env)
 env.training = True  # Re-enable training mode
 env.norm_reward = True
+
+env = VecMonitor(env)
 
 # Load the saved model
 model = PPO.load("soccer_agent", env=env)

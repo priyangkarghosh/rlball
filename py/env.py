@@ -11,12 +11,11 @@ from packets.step import Step, AgentObservation
 MAX_RETRIES: int = 5
 
 class Env(ParallelEnv):
-    metadata = { "render_modes": ["human"], "name": "rl_v0" }
+    metadata = { "render_modes": [], "name": "rl_v0" }
 
     def __init__(self, port=5555, obs_params: int = len(AgentObservation._fields_)):
         super().__init__()
-        self.render_mode = None
-
+        
         # define agents
         self.agents = self.possible_agents = ["agentA", "agentB"]
 
@@ -144,6 +143,9 @@ class Env(ParallelEnv):
 
     def close(self):
         self.channel.close()
+
+    def render(self):
+        pass
     
     def decode_action(self, a: int) -> tuple[int, int, int]:
         mapping = [-1, 0, 1]

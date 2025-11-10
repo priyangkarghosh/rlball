@@ -174,7 +174,7 @@ std::optional<Packets::Step> Simulation::Step(const AgentAction& a, const AgentA
 
 float Simulation::CalculateReward(const Side side, const Car& car) const {
     // Sparse reward: goal scoring
-    if (scorer != NONE) return (scorer == side) ? 150.0f : -150.0f;
+    if (scorer != NONE) return (scorer == side) ? 100.0f : -100.0f;
     
     float reward = 0.0f;
     
@@ -185,6 +185,7 @@ float Simulation::CalculateReward(const Side side, const Car& car) const {
     
     b2Vec2 carPos = car.Position();
     b2Vec2 ballPos = ball->Position();
+    b2Vec2 ballVel = ball->Velocity();
     float distToBall = b2Length(b2Sub(ballPos, carPos));
     float maxDist = arenaProps.size.x / 2;
     
@@ -192,54 +193,42 @@ float Simulation::CalculateReward(const Side side, const Car& car) const {
     if (previousBallContactEntity == car.GetEntityId() && 
         (currentTime - previousBallContactTime) <= step * 3
     ) {
-        b2Vec2 ballVel = ball->Velocity();
         float velTowardGoal = ballVel.x * ballToGoalDir;
         
         if (velTowardGoal > 0) {
-            // Good hit! Reward based on how hard you hit it toward goal
-            reward += 5.0f + std::clamp(velTowardGoal * 0.5f, 0.0f, 10.0f);
+            reward += 2.0f + std::clamp(velTowardGoal * 0.2f, 0.0f, 3.0f);  // 2 to 5
         } else {
-            // Bad hit! You hit it toward your own goal
-            reward += velTowardGoal * 0.5f;  // negative penalty proportional to speed
+            reward += std::clamp(velTowardGoal * 0.2f, -3.0f, 0.0f);  // -3 to 0
         }
         
-        // Small bonus for front-of-car hits (good car control)
         b2Vec2 carToBall = b2Normalize(b2Sub(ballPos, carPos));
         b2Vec2 frontDirection = b2Body_GetWorldVector(car.GetBodyId(), {0, 1});
         float frontAlignment = std::max(0.0f, b2Dot(frontDirection, carToBall));
-        reward += frontAlignment * 2.0f;
+        reward += frontAlignment * 1.0f;  // 0 to 1
     }
     
-    // Dense reward 2: Ball position (only reward, no penalty)
-    // Reward when ball is on enemy side
-    float centerX = arenaProps.position.x;
-    float ballX = ball->Position().x;
-    float halfWidth = arenaProps.size.x / 2;
+    // Dense reward 2: Ball velocity toward goal
+    float velTowardGoal = ballVel.x * ballToGoalDir;
+    reward += std::clamp(velTowardGoal * 0.1f, -1.0f, 1.0f);  // -1 to 1
     
-    float ballPositionValue = ((ballX - centerX) * ballToGoalDir) / halfWidth;
-    if (ballPositionValue > 0) {
-        reward += ballPositionValue * 5.0f;  // 0 to +5 when ball is on enemy side
-    }
+    // Dense reward 3: Ball distance to goal
+    float ballDistToGoal = std::abs(ballPos.x - targetX);
+    float normalizedDistToGoal = 1.0f - std::clamp(ballDistToGoal / arenaProps.size.x, 0.0f, 1.0f);
+    reward += (normalizedDistToGoal - 0.5f) * 4.0f;  // -2 to 2
     
-    // Dense reward 3: Moving toward ball (only reward, no penalty)
+    // Dense reward 4: Moving toward ball
     b2Vec2 carVel = b2Body_GetLinearVelocity(car.GetBodyId());
     b2Vec2 carToBall = b2Sub(ballPos, carPos);
     
-    if (distToBall > 0.01f && distToBall > maxDist * 0.1f) {
+    if (distToBall > maxDist * 0.1f) {
         b2Vec2 carToBallNorm = b2Normalize(carToBall);
         float velocityTowardBall = b2Dot(carVel, carToBallNorm);
-        
-        if (velocityTowardBall > 0) {
-            reward += std::min(velocityTowardBall * 0.5f, 3.0f);  // 0 to +3
-        }
+        reward += std::clamp(velocityTowardBall * 0.2f, -1.0f, 1.0f);  // -1 to 1
     }
     
-    // Dense reward 4: Distance to ball (ONLY PENALTY)
-    // This is your requested "being far from ball" penalty
+    // Dense reward 5: Distance penalty
     float normalizedDist = std::clamp(distToBall / maxDist, 0.0f, 1.0f);
-    if (normalizedDist > 0.5f) {  // Only penalize if far (more than half field away)
-        reward += (0.5f - normalizedDist) * 6.0f;  // 0 to -3 penalty when far
-    }
+    reward += (0.5f - normalizedDist) * 4.0f;  // -2 to 2
 
     return reward;
 }
@@ -294,22 +283,33 @@ void Simulation::Draw() {
     arena->Draw(renderStyle, 0, 0);
 
     // draw the zones
-    for (size_t i = 0; i < zones.size(); i++) {
-        const Zone& z = zones[i];
-        b2Vec2 topLeft = world->MetersToPixels(z.min);
-        b2Vec2 bottomRight = world->MetersToPixels(z.max);
+    // for (size_t i = 0; i < zones.size(); i++) {
+    //     const Zone& z = zones[i];
+    //     b2Vec2 topLeft = world->MetersToPixels(z.min);
+    //     b2Vec2 bottomRight = world->MetersToPixels(z.max);
 
-        DrawRectangle(
-            topLeft.x, topLeft.y, 
-            bottomRight.x - topLeft.x, 
-            bottomRight.y - topLeft.y, 
-            ColorAlpha(PURPLE, 0.3f)
-        );
-    }
+    //     DrawRectangle(
+    //         topLeft.x, topLeft.y, 
+    //         bottomRight.x - topLeft.x, 
+    //         bottomRight.y - topLeft.y, 
+    //         ColorAlpha(PURPLE, 0.3f)
+    //     );
+    // }
 
+    // draw the boosts
+    auto drawBoost = [](float percentage, int y, Color color) {
+        DrawText("Boost:", 10, y, 20, WHITE);
+        DrawRectangle(75, y, percentage * 2, 20, color);
+        DrawRectangleLines(75, y, 200, 20, WHITE);
+    };
+    
     // draw entities
     agentA->Draw(renderStyle, 0);
+    drawBoost(agentA->CurrentBoostPercentage(), 100, renderStyle.teamAColour);
+
     agentB->Draw(renderStyle, 1);
+    drawBoost(agentB->CurrentBoostPercentage(), 130, renderStyle.teamBColour);
+
     ball->Draw(renderStyle);   
 }
 
