@@ -1,7 +1,4 @@
 #include "environment/simulation.hpp"
-#include <iostream>
-#include <optional>
-#include <random>
 
 static constexpr int TRUNCATION_TIME = 30; // seconds
 

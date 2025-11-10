@@ -10,6 +10,8 @@
 #include "environment/packets/response.hpp"
 #include <optional>
 #include <memory>
+#include <iostream>
+#include <random>
 
 enum Side {
     LEFT = 0,
