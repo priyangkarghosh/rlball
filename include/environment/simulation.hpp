@@ -17,11 +17,25 @@ enum Side {
     NONE = 2,
 };
 
+struct Zone {
+    b2Vec2 min;
+    b2Vec2 max;
+};
+
 class Simulation {
 private:
     // physics world
     const float step;
     std::unique_ptr<World> world;
+
+    // randomness
+    std::mt19937 rng;
+    std::uniform_real_distribution<float> unitDist{0.0f, 1.0f};
+
+    // arena
+    ArenaProperties arenaProps;
+    std::unique_ptr<Arena> arena; 
+    std::vector<Zone> zones;
 
     // game objects
     CarProperties carProps;
@@ -33,10 +47,6 @@ private:
 
     // ball
     std::unique_ptr<Ball> ball;
-
-    // arena
-    ArenaProperties arenaProps;
-    std::unique_ptr<Arena> arena; 
 
     // state variables
     Side scorer;
@@ -53,6 +63,7 @@ private:
         car.SetBoost(input.boostActive);
     }
 
+    void GenerateZones(float safetyMargin=0.5f);
     float CalculateReward(const Side side, const Car& car) const;
     AgentObservation GetObservation(const Side side, const Car& self, const Car& opp) const;
     static bool PreSolveCallback(b2ShapeId shapeIdA, b2ShapeId shapeIdB, b2Manifold* manifold, void* context);

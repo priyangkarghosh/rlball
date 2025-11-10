@@ -5,7 +5,8 @@ Ball::Ball(
     b2Vec2 position, 
     float radius,
     float friction,
-    float restitution
+    float restitution,
+    bool enablePreSolveEvents
 ) : Entity(world), 
     radius(radius),
     pixelRadius(world.MetersToPixels(radius))
@@ -27,6 +28,7 @@ Ball::Ball(
     shapeDef.density = 0.5f;
     shapeDef.material.friction = friction;
     shapeDef.material.restitution = restitution;
+    shapeDef.enablePreSolveEvents = enablePreSolveEvents;
     b2CreateCircleShape(bodyId, &shapeDef, &circle);
 
     // set user data

@@ -19,7 +19,8 @@ public:
         float angle=0.0f,
         float width=0.2f, 
         float height=0.2f,
-        bool steerable=false
+        bool steerable=false,
+        bool enablePreSolveEvents=false
     );
     ~Tire() { b2DestroyBody(bodyId); };
 

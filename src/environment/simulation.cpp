@@ -1,11 +1,16 @@
 #include "environment/simulation.hpp"
 #include <iostream>
 #include <optional>
+#include <random>
 
-static constexpr int TRUNCATION_TIME = 10; // seconds
+static constexpr int TRUNCATION_TIME = 30; // seconds
 
 // simulaiton environment for the agent
-Simulation::Simulation(float step) : step(step) {
+Simulation::Simulation(
+    float step
+) : step(step), 
+    rng(std::random_device{}()) 
+{
     // create the physics world
     world = std::make_unique<World>();
 
@@ -23,10 +28,51 @@ Simulation::Simulation(float step) : step(step) {
         .wallThickness = 0.2f
     };
     arena = std::make_unique<Arena>(*world, arenaProps);
+
+    // generate spawning zones
+    GenerateZones();
     
     // set up agents
     carProps = CarProperties{};
     this->Reset();
+}
+
+void Simulation::GenerateZones(float safetyMargin) {
+    b2Vec2 arenaMin = arenaProps.position - 0.5f * arenaProps.size;
+    b2Vec2 arenaMax = arenaProps.position + 0.5f * arenaProps.size;
+
+    float halfWidth  = arenaProps.size.x / 2.0f;
+    float halfHeight = arenaProps.size.y / 2.0f;
+    float thirdHeight = arenaProps.size.y / 3.0f;
+
+    float margin = safetyMargin;
+    float cornerMargin = safetyMargin * 2;
+    auto ClampZone = [&](b2Vec2 min, b2Vec2 max, bool corner = false) -> Zone {
+        float appliedMargin = corner ? cornerMargin : margin;
+        min.x += appliedMargin; min.y += appliedMargin;
+        max.x -= appliedMargin; max.y -= appliedMargin;
+        if (min.x > max.x) min.x = max.x - 0.01f;
+        if (min.y > max.y) min.y = max.y - 0.01f;
+        return {min, max};
+    };
+
+    zones.clear();
+
+    // corner zones
+    zones.push_back(ClampZone(b2Vec2({arenaMin.x, arenaMin.y + 2*thirdHeight}),
+                              b2Vec2({arenaMin.x + halfWidth, arenaMax.y}), true));
+    zones.push_back(ClampZone(b2Vec2({arenaMin.x + halfWidth, arenaMin.y + 2*thirdHeight}),
+                              b2Vec2({arenaMax.x, arenaMax.y}), true));
+    zones.push_back(ClampZone(b2Vec2({arenaMin.x, arenaMin.y}),
+                              b2Vec2({arenaMin.x + halfWidth, arenaMin.y + thirdHeight}), true));
+    zones.push_back(ClampZone(b2Vec2({arenaMin.x + halfWidth, arenaMin.y}),
+                              b2Vec2({arenaMax.x, arenaMin.y + thirdHeight}), true));
+
+    // center zones
+    zones.push_back(ClampZone(b2Vec2({arenaMin.x, arenaMin.y + thirdHeight}),
+                              b2Vec2({arenaMin.x + halfWidth, arenaMin.y + 2*thirdHeight})));
+    zones.push_back(ClampZone(b2Vec2({arenaMin.x + halfWidth, arenaMin.y + thirdHeight}),
+                              b2Vec2({arenaMax.x, arenaMin.y + 2*thirdHeight})));
 }
 
 void Simulation::Reset() {
@@ -36,22 +82,56 @@ void Simulation::Reset() {
 
     previousBallContactEntity = -1;
     previousBallContactTime = 0.0;
+    
+    // helper lambdas
+    auto randRange = [&](float min, float max) {
+        return min + unitDist(rng) * (max - min);
+    };
 
-    // reset entities
+    auto randomZonePosition = [&](const Zone& zone) -> b2Vec2 {
+        return b2Vec2{
+            randRange(zone.min.x, zone.max.x), 
+            randRange(zone.min.y, zone.max.y)
+        };
+    };
+    
+    auto randomVelocity = [&]() -> b2Vec2 {
+        return b2Vec2{
+            randRange(-carProps.maxSpeed, carProps.maxSpeed), 
+            randRange(-carProps.maxSpeed, carProps.maxSpeed)
+        };
+    };
+    
+    auto randomAngle = [&]() -> float {
+        return randRange(0, 2 * B2_PI);
+    };
+
+    // shuffle zones
+    std::shuffle(zones.begin(), zones.end(), rng);
+
+    // spawn entities
     agentA = std::make_unique<Car>(
         *world, carProps, 
-        world->PixelsToMeters(b2Vec2{400.0f, 300.0f}), 0
+        randomZonePosition(zones[0]), 
+        randomAngle(), true
     );
-
+    
     agentB = std::make_unique<Car>(
         *world, carProps, 
-        world->PixelsToMeters(b2Vec2{600.0f, 300.0f}), 0
-    );   
-
-    ball = std::make_unique<Ball>(
-        *world, world->PixelsToMeters(b2Vec2{640.0f, 360.0f}), 
-        world->PixelsToMeters(20.0f)
+        randomZonePosition(zones[1]), 
+        randomAngle(), true
     );
+    
+    ball = std::make_unique<Ball>(
+        *world, randomZonePosition(zones[2]), 
+        world->PixelsToMeters(20.0f), true
+    );
+    
+    // apply random impulse to ball
+    b2Body_ApplyLinearImpulseToCenter(ball->GetBodyId(), randomVelocity(), true);
+    
+    // 0 time step to re-init bodies
+    b2World_Step(world->GetWorldId(), 0.0f, 1);
 }
 
 std::optional<Packets::Step> Simulation::Step(const AgentAction& a, const AgentAction& b) {
@@ -97,8 +177,55 @@ std::optional<Packets::Step> Simulation::Step(const AgentAction& a, const AgentA
 }
 
 float Simulation::CalculateReward(const Side side, const Car& car) const {
-    if (scorer != NONE) return (scorer == side) ? 100 : -100;
-    return 0.0f;
+    if (scorer != NONE) return (scorer == side) ? 100.0f : -100.0f;
+    
+    float reward = 0.0f;
+    
+    // ball touch reward
+    if (previousBallContactEntity == car.GetEntityId() && 
+        (currentTime - previousBallContactTime) <= step
+    ) {
+        reward += 5.0f;  // base touch reward
+        
+        // bonus for hitting with the front of the car
+        b2Vec2 carToBall = b2Sub(ball->Position(), car.Position());
+        b2Vec2 carToBallNorm = b2Normalize(carToBall);
+        b2Vec2 frontDirection = b2Body_GetWorldVector(car.GetBodyId(), {0, 1});
+        
+        float dotProduct = b2Dot(frontDirection, carToBallNorm);
+        float frontBonus = std::max(0.0f, dotProduct);  // 0 to 1 based on alignment
+        reward += frontBonus * 3.0f;
+    }
+    
+    // ball progression towards enemy goal
+    float targetX = (side == LEFT) ? 
+        arenaProps.position.x + arenaProps.size.x / 2 :  // Right goal
+        arenaProps.position.x - arenaProps.size.x / 2;   // Left goal
+    
+    float ballDistToTarget = std::abs(ball->Position().x - targetX);
+    float maxDist = arenaProps.size.x;
+    float progressionReward = (1.0f - ballDistToTarget / maxDist) * 2.0f;
+    reward += progressionReward;
+    
+    // penalty for ball being on own side
+    float ownGoalX = (side == LEFT) ? 
+        arenaProps.position.x - arenaProps.size.x / 2 :  // Left goal
+        arenaProps.position.x + arenaProps.size.x / 2;   // Right goal
+    
+    float ballDistToOwnGoal = std::abs(ball->Position().x - ownGoalX);
+    float ownSidePenalty = (1.0f - ballDistToOwnGoal / maxDist) * -2.0f;
+    reward += ownSidePenalty;
+    
+    // proximity to ball reward (and penalty for being far)
+    b2Vec2 carPos = car.Position();
+    b2Vec2 ballPos = ball->Position();
+    float distToBall = b2Length(b2Sub(ballPos, carPos));
+    float maxProximityDist = arenaProps.size.x / 2;
+    
+    // Ranges from +1.5 (very close) to -1.5 (very far)
+    float proximityReward = (1.0f - distToBall / maxProximityDist) * 3.0f - 1.5f;
+    reward += proximityReward;
+    return reward;
 }
 
 AgentObservation Simulation::GetObservation(const Side side, const Car& self, const Car& opp) const {
@@ -149,6 +276,22 @@ void Simulation::Draw() {
     // draw the arena
     auto renderStyle = RenderStyle();
     arena->Draw(renderStyle, 0, 0);
+
+    // draw the zones
+    for (size_t i = 0; i < zones.size(); i++) {
+        const Zone& z = zones[i];
+        b2Vec2 topLeft = world->MetersToPixels(z.min);
+        b2Vec2 bottomRight = world->MetersToPixels(z.max);
+
+        DrawRectangle(
+            topLeft.x, topLeft.y, 
+            bottomRight.x - topLeft.x, 
+            bottomRight.y - topLeft.y, 
+            ColorAlpha(PURPLE, 0.3f)
+        );
+    }
+
+    // draw entities
     agentA->Draw(renderStyle, 0);
     agentB->Draw(renderStyle, 1);
     ball->Draw(renderStyle);   

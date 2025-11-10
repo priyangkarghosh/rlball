@@ -13,7 +13,8 @@ Tire::Tire(
     float angle,
     float width, 
     float height,
-    bool steerable
+    bool steerable,
+    bool enablePreSolveEvents
 ) : Entity(world, carEntityId),
     steerable(steerable) 
 {
@@ -27,6 +28,7 @@ Tire::Tire(
     // create tire shape
     b2Polygon hitbox = b2MakeBox(width / 2.0f, height / 2.0f);
     b2ShapeDef shapeDef = b2DefaultShapeDef();
+    shapeDef.enablePreSolveEvents = enablePreSolveEvents;
     b2CreatePolygonShape(bodyId, &shapeDef, &hitbox);
 
     // set user data

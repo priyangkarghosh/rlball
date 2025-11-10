@@ -5,9 +5,10 @@ Car::Car(
     World& world, 
     const CarProperties& props, 
     b2Vec2 position, 
-    float angle
+    float angle,
+    bool enablePreSolveEvents
 ) : Entity(world),
-    props(props) 
+    props(props)
 {
     // get world id
     b2WorldId worldId = world.GetWorldId();
@@ -31,6 +32,7 @@ Car::Car(
         shapeDef.density = props.density;
         shapeDef.material.friction = 0.0f;
         shapeDef.material.restitution = props.restitution;
+        shapeDef.enablePreSolveEvents = enablePreSolveEvents;
         b2CreatePolygonShape(bodyId, &shapeDef, &hitbox);
         delete[] vertexArray;
     }
@@ -51,7 +53,8 @@ Car::Car(
             tireAngle,                
             props.tireWidth, 
             props.tireHeight,
-            config.steerable
+            config.steerable,
+            enablePreSolveEvents
         );
     
         b2RevoluteJointDef jointDef = b2DefaultRevoluteJointDef();

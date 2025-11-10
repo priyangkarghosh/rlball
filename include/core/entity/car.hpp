@@ -36,7 +36,8 @@ public:
         World& world,
         const CarProperties& props,
         b2Vec2 position,
-        float angle = 0.0f
+        float angle = 0.0f,
+        bool enablePreSolveEvents=false
     );
     ~Car();
     
