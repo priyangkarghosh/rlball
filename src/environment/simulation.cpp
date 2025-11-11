@@ -1,6 +1,7 @@
 #include "environment/simulation.hpp"
 
 static constexpr int TRUNCATION_TIME = 30; // seconds
+static constexpr int MAX_EPISODE_TIME = 300; // seconds
 
 // simulaiton environment for the agent
 Simulation::Simulation(
@@ -160,7 +161,10 @@ std::optional<Packets::Step> Simulation::Step(const AgentAction& a, const AgentA
     Packets::Step stepPacket{};
     stepPacket.numAgents = 2;
     stepPacket.terminated = scorer != NONE;
-    stepPacket.truncated = (currentTime - previousBallContactTime) >= TRUNCATION_TIME;
+    stepPacket.truncated = (
+        (currentTime - previousBallContactTime) >= TRUNCATION_TIME ||
+        currentTime >= MAX_EPISODE_TIME
+    );
 
     // update observations
     stepPacket.observations.push_back(GetObservation(LEFT, *agentA, *agentB));
@@ -317,12 +321,17 @@ void Simulation::Draw() {
     
     // draw entities
     agentA->Draw(renderStyle, 0);
-    drawBoost(agentA->CurrentBoostPercentage(), 40, renderStyle.teamAColour);
+    drawBoost(agentA->CurrentBoostPercentage(), 60, renderStyle.teamAColour);
 
     agentB->Draw(renderStyle, 1);
-    drawBoost(agentB->CurrentBoostPercentage(), 70, renderStyle.teamBColour);
+    drawBoost(agentB->CurrentBoostPercentage(), 90, renderStyle.teamBColour);
 
-    ball->Draw(renderStyle);   
+    ball->Draw(renderStyle);
+
+    // draw timer
+    char timeText[16];
+    sprintf(timeText, "%02d:%02d", int(currentTime) / 60, int(currentTime) % 60);
+    DrawText(timeText, 10, 20, 24, RAYWHITE);
 }
 
 // PHYSICS CALLBACKS
