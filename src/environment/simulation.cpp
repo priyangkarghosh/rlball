@@ -1,6 +1,6 @@
 #include "environment/simulation.hpp"
 
-static constexpr int TRUNCATION_TIME = 25; // seconds
+static constexpr int TRUNCATION_TIME = 30; // seconds
 
 // simulaiton environment for the agent
 Simulation::Simulation(
@@ -193,18 +193,23 @@ float Simulation::CalculateReward(const Side side, const Car& car) const {
     if (previousBallContactEntity == car.GetEntityId() && 
         (currentTime - previousBallContactTime) <= step * 3
     ) {
-        float velTowardGoal = ballVel.x * ballToGoalDir;
+        float ballSpeed = b2Length(ballVel);
+        float minPostTouchSpeed = 2.0f;  // speed threshold for rewarding touches
         
-        if (velTowardGoal > 0) {
-            reward += 2.0f + std::clamp(velTowardGoal * 0.2f, 0.0f, 3.0f);  // 2 to 5
-        } else {
-            reward += std::clamp(velTowardGoal * 0.2f, -3.0f, 0.0f);  // -3 to 0
+        if (ballSpeed >= minPostTouchSpeed) {
+            float velTowardGoal = ballVel.x * ballToGoalDir;
+
+            if (velTowardGoal > 0) {
+                reward += 2.0f + std::clamp(velTowardGoal * 0.2f, 0.0f, 3.0f);  // 2 to 5
+            } else {
+                reward += std::clamp(velTowardGoal * 0.2f, -3.0f, 0.0f);  // -3 to 0
+            }
+
+            b2Vec2 carToBall = b2Normalize(b2Sub(ballPos, carPos));
+            b2Vec2 frontDirection = b2Body_GetWorldVector(car.GetBodyId(), {0, 1});
+            float frontAlignment = std::max(0.0f, b2Dot(frontDirection, carToBall));
+            reward += frontAlignment * 1.0f;  // 0 to 1
         }
-        
-        b2Vec2 carToBall = b2Normalize(b2Sub(ballPos, carPos));
-        b2Vec2 frontDirection = b2Body_GetWorldVector(car.GetBodyId(), {0, 1});
-        float frontAlignment = std::max(0.0f, b2Dot(frontDirection, carToBall));
-        reward += frontAlignment * 1.0f;  // 0 to 1
     }
     
     // Dense reward 2: Ball velocity toward goal
@@ -229,6 +234,13 @@ float Simulation::CalculateReward(const Side side, const Car& car) const {
     // Dense reward 5: Distance penalty
     float normalizedDist = std::clamp(distToBall / maxDist, 0.0f, 1.0f);
     reward += (0.5f - normalizedDist) * 4.0f;  // -2 to 2
+
+    // Dense reward 6: Ball activity penalty (punish slow/stuck ball)
+    float ballSpeed = b2Length(ballVel);
+    float minDesiredSpeed = 1.5f;  // tune this
+    if (ballSpeed < minDesiredSpeed) {
+        reward -= (minDesiredSpeed - ballSpeed) * 3.0f;  // scales with how stuck it is
+    }
 
     return reward;
 }
@@ -305,10 +317,10 @@ void Simulation::Draw() {
     
     // draw entities
     agentA->Draw(renderStyle, 0);
-    drawBoost(agentA->CurrentBoostPercentage(), 100, renderStyle.teamAColour);
+    drawBoost(agentA->CurrentBoostPercentage(), 40, renderStyle.teamAColour);
 
     agentB->Draw(renderStyle, 1);
-    drawBoost(agentB->CurrentBoostPercentage(), 130, renderStyle.teamBColour);
+    drawBoost(agentB->CurrentBoostPercentage(), 70, renderStyle.teamBColour);
 
     ball->Draw(renderStyle);   
 }
