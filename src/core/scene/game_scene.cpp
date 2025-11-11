@@ -161,6 +161,7 @@ void GameScene::FixedUpdate(float fixedDeltaTime) {
         timer--;  // Decrement timer
         timeAccumulator = 0;  // Reset accumulator
     }
+
 }
 
 void GameScene::Draw() {
@@ -191,17 +192,11 @@ void GameScene::Draw() {
     DrawText(TextFormat("Speed: %.1f m/s", speed), 10, 200, 18, WHITE);
 
     this->DrawUI();
+ if (timer <= -3) {
+        
+        Scene::LoadScene(new ResultScene(leftScore, rightScore));
+    }   
 
-    if (timer <= 0) {
-        // Calculate x position to center text based on text width
-        if (leftScore > rightScore) {
-            DrawText("Red Wins", 1280/2 - 100, 180, 50, ORANGE);
-        } else if (rightScore > leftScore) {
-            DrawText("Blue Wins", 1280/2 - 100, 180, 50, ORANGE);
-        } else {
-            DrawText("It's a Draw!", 1280/2 - 120, 180, 50, ORANGE);
-        }
-    }
 }
 
 void GameScene::DrawUI() {

@@ -8,6 +8,7 @@
 #include "core/entity/ball.hpp"
 #include "core/agent/agent.hpp"
 #include "core/vfx/render_style.hpp"
+#include "core/scene/result_scene.hpp"
 #include <memory>
 
 class GameScene : public Scene {
