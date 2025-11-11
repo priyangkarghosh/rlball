@@ -1,4 +1,5 @@
 #include "core/scene/game_scene.hpp"
+#include <iostream>
 
 void GameScene::Load() {
     // Create the physics world
@@ -108,6 +109,65 @@ void GameScene::FixedUpdate(float fixedDeltaTime) {
         timer--;  // Decrement timer
         timeAccumulator = 0;  // Reset accumulator
     }
+
+    CalculateReward(*playerCar);
+}
+
+float GameScene::CalculateReward(const Car& car) const {
+    float reward = 0.0f;
+    float targetX = arenaProps.position.x + arenaProps.size.x / 2;
+    float ballToGoalDir = 1.0f;
+    
+    b2Vec2 carPos = car.Position();
+    b2Vec2 ballPos = ball->Position();
+    b2Vec2 ballVel = ball->Velocity();
+    float distToBall = b2Length(b2Sub(ballPos, carPos));
+    float maxDist = arenaProps.size.x / 2;
+    
+    // dense 1 --> ball touch
+    if (distToBall < ball->Radius() * 1.5f) {
+        float ballSpeed = b2Length(ballVel);
+        float velTowardGoal = ballVel.x * ballToGoalDir;
+        
+        // base touch reward
+        reward += 6.0f;
+        
+        // Reward hitting toward goal
+        if (velTowardGoal > 0)
+            reward += std::min(velTowardGoal * 0.5f, 3.0f);
+        
+        // reward hard hits
+        reward += std::min(ballSpeed * 0.5f, 6.0f);
+
+        // penalize killing ball momentum
+        if (ballSpeed < 0.4f) reward -= 3.0f;
+        
+        // bonus for hitting with front of car
+        b2Vec2 carToBall = b2Normalize(b2Sub(ballPos, carPos));
+        b2Vec2 frontDirection = b2Body_GetWorldVector(car.GetBodyId(), {0, 1});
+        float frontAlignment = std::max(0.0f, b2Dot(frontDirection, carToBall));
+        reward += frontAlignment * 3.0f;
+    }
+    
+    // dense 2 --> positioning
+    b2Vec2 carVel = b2Body_GetLinearVelocity(car.GetBodyId());
+    b2Vec2 carToBall = b2Sub(ballPos, carPos);
+    b2Vec2 carToBallNorm = b2Normalize(carToBall);
+
+    // Always reward moving toward ball, but scale by distance
+    float velocityTowardBall = std::max(0.0f, b2Dot(carVel, carToBallNorm));
+    float normalizedDist = std::clamp(distToBall / maxDist, 0.0f, 1.0f);
+
+    // Scale the reward by distance - matters more when far away
+    reward += velocityTowardBall * normalizedDist * 0.5f;  // 0 to 0.5
+
+    // Small penalty for being far
+    reward -= normalizedDist * 0.3f;  // 0 to -0.3
+
+    // Small bonus for being close
+    reward += (1.0f - normalizedDist) * 0.3f;  // 0 to 0.3
+    std::cout << reward << std::endl;
+    return reward;
 }
 
 void GameScene::Draw() {

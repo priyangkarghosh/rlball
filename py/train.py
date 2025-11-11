@@ -28,7 +28,7 @@ model = PPO(
     env, 
     n_epochs=5,
     policy_kwargs=policy_kwargs,
-    learning_rate=linear_schedule(2e-3, 1e-5),
+    learning_rate=linear_schedule(1e-3, 1e-5),
     ent_coef=0.08,
     vf_coef=0.5,
     gamma=gamma,
@@ -48,7 +48,7 @@ checkpoint_callback = CheckpointCallback(
 )
 
 model.learn(
-    total_timesteps=50_000_000, 
+    total_timesteps=150_000_000, 
     log_interval=20, 
     progress_bar=True,
     callback=checkpoint_callback

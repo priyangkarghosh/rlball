@@ -57,7 +57,11 @@ private:
     // ball tracking
     double previousBallContactTime;
     int previousBallContactEntity;
-    
+
+    // agent tracking
+    float previousDistToBallA;
+    float previousDistToBallB;
+
     // 
     void ApplyInput(const AgentAction& input, Car& car) {
         car.SetDriving(input.driveInput);

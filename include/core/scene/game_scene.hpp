@@ -43,7 +43,7 @@ private:
     float timeAccumulator = 0;
 
     void DrawUI();
-    
+    float CalculateReward(const Car& car) const;
     
 public:
     GameScene() {};

@@ -1,32 +1,54 @@
 from stable_baselines3 import PPO
 from stable_baselines3.common.vec_env import VecNormalize, VecMonitor
+from stable_baselines3.common.callbacks import CheckpointCallback
 import torch
 from env import Env
 import supersuit as ss
 from supersuit.vector.sb3_vector_wrapper import SB3VecEnvWrapper
 from scheduler import linear_schedule
 
+# === paths ===
+model_path = r"C:\\Users\\PGOSH\Documents\\Projects\\Elec376_F25_group11\\checkpoints\soccer_agent_40000000_steps.zip"
+vnorm_path = r"C:\\Users\\PGOSH\Documents\\Projects\\Elec376_F25_group11\\checkpoints\soccer_agent_vecnormalize_40000000_steps.pkl"
+
+# === rebuild environment ===
 env = Env()
 env = ss.pettingzoo_env_to_vec_env_v1(env)
 env = SB3VecEnvWrapper(env)
 
-env = VecNormalize.load("vec_normalize.pkl", env)
-env.training = True  # Re-enable training mode
+# load VecNormalize stats from checkpoint
+env = VecNormalize.load(vnorm_path, env)
+env.training = True
 env.norm_reward = True
-
 env = VecMonitor(env)
 
-# Load the saved model
-model = PPO.load("soccer_agent", env=env)
+# === load checkpointed model ===
+model = PPO.load(model_path, env=env)
 
-# The learning rate schedule will restart from the beginning
-# If you want to continue with scheduling, you need to set it again
-model.learning_rate = linear_schedule(1e-4, 2e-5)
+# reapply learning rate schedule
+model.learning_rate = linear_schedule(2e-4, 2e-5)
 
-# Continue training for additional timesteps
-model.learn(total_timesteps=3_300_000, log_interval=10, progress_bar=True, reset_num_timesteps=False)
+# === add checkpointing ===
+checkpoint_callback = CheckpointCallback(
+    save_freq=5_000_000,
+    save_path="./checkpoints_continued/",
+    name_prefix="soccer_agent_continued",
+    save_replay_buffer=True,
+    save_vecnormalize=True,
+)
 
+# === continue training ===
+model.learn(
+    total_timesteps=3_300_000,
+    log_interval=10,
+    progress_bar=True,
+    reset_num_timesteps=False,
+    callback=checkpoint_callback
+)
+
+# === final save ===
 model.save("soccer_agent")
 env.save("vec_normalize.pkl")
+
 print("Training complete and model saved.")
 env.close()

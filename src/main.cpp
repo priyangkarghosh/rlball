@@ -126,7 +126,6 @@ static void RunVisualTrainingServer() {
     const int screenWidth = 1280;
     const int screenHeight = 720;
     InitWindow(screenWidth, screenHeight, "Simulation Visualizer");
-    SetTargetFPS(500);
 
     while (!WindowShouldClose()) {
         BeginDrawing();
