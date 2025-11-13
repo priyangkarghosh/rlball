@@ -63,11 +63,25 @@ static void RunTrainingServer();
 
 // ----------------------------------------
 int main(int argc, char** argv) {
-    if (argc > 1 && std::string(argv[1]) == "--train") {
-        std::cout << "[INFO] Running in training mode." << std::endl;
-        RunVisualTrainingServer();
-        return 0;
+    if (argc > 1) {
+        if (std::string(argv[1]) == "--vtrain") {
+            std::cout << "[INFO] Running in visual training mode." << std::endl;
+            RunVisualTrainingServer();
+            return 0;
+        }
+
+        else if (std::string(argv[1]) == "--train") {
+            std::cout << "[INFO] Running in training mode." << std::endl;
+            RunTrainingServer();
+            return 0;
+        }
+
+        else {
+            std::cout << "[ERROR] Argument does not exist." << std::endl;
+            return 1;
+        }
     }
+    
     std::cout << "[INFO] Running in interactive game mode." << std::endl;
     RunGame();
     return 0;
@@ -126,13 +140,12 @@ static void RunVisualTrainingServer() {
     const int screenWidth = 1280;
     const int screenHeight = 720;
     InitWindow(screenWidth, screenHeight, "Simulation Visualizer");
+    // SetTargetFPS(60);
 
     while (!WindowShouldClose()) {
         BeginDrawing();
         env.Update(true);
         EndDrawing();
-
-        //std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
 
     CloseWindow();

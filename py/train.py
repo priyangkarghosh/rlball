@@ -41,8 +41,8 @@ model = PPO(
 # create checkpoint and start training
 checkpoint_callback = CheckpointCallback(
     save_freq=5_000_000,
-    save_path="./checkpoints/",
-    name_prefix="soccer_agent",
+    save_path="./checkpoints_b0/",
+    name_prefix="rlsoc",
     save_replay_buffer=True,
     save_vecnormalize=True
 )

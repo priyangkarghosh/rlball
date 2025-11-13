@@ -26,6 +26,9 @@ struct Zone {
 
 class Simulation {
 private:
+    // current sim iteration
+    int iteration = 0;
+
     // physics world
     const float step;
     std::unique_ptr<World> world;
@@ -55,12 +58,16 @@ private:
     double currentTime;
 
     // ball tracking
+    float previousBallSpeed;
     double previousBallContactTime;
     int previousBallContactEntity;
 
     // agent tracking
     float previousDistToBallA;
+    float previousSufficientBoostTimeA;
+
     float previousDistToBallB;
+    float previousSufficientBoostTimeB;
 
     // 
     void ApplyInput(const AgentAction& input, Car& car) {
@@ -69,7 +76,7 @@ private:
         car.SetBoost(input.boostActive);
     }
 
-    void GenerateZones(float safetyMargin=0.5f);
+    void GenerateZones(float safetyMargin=0.67f);
     float CalculateReward(const Side side, const Car& car) const;
     AgentObservation GetObservation(const Side side, const Car& self, const Car& opp) const;
     static bool PreSolveCallback(b2ShapeId shapeIdA, b2ShapeId shapeIdB, b2Manifold* manifold, void* context);

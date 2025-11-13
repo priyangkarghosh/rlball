@@ -99,6 +99,18 @@ if "%1"=="--run-only" (
     exit /b 0
 )
 
+REM --- Check for --vtrain ---
+if "%1"=="--vtrain" (
+    if exist build\game.exe (
+        echo Running visual training server...
+        build\game.exe --vtrain
+    ) else (
+        echo ERROR: game.exe not found! Build first.
+    )
+    pause
+    exit /b 0
+)
+
 REM --- Check for --train ---
 if "%1"=="--train" (
     if exist build\game.exe (
