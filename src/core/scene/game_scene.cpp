@@ -102,6 +102,14 @@ void GameScene::ResetPositions() {
 }
 
 void GameScene::Update(float deltaTime) {
+    //Toggle pause
+    if (IsKeyPressed(KEY_P)) {
+        pause = !pause;
+    }
+    //Pause functionality
+    if (pause)
+        return;
+
     // Handle input for the player car
     float driveInput = 0;
     float steerInput = 0;
@@ -125,6 +133,10 @@ void GameScene::Update(float deltaTime) {
 }
 
 void GameScene::FixedUpdate(float fixedDeltaTime) {
+    //pause functionality
+    if (pause) 
+        return;
+
     // update car physics
     playerCar->Update(fixedDeltaTime);
     agentCar->Update(fixedDeltaTime);

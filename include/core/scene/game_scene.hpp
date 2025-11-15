@@ -33,6 +33,7 @@ private:
     int rightScore = 0;
     int timer = 120;
     float timeAccumulator = 0;
+    bool pause = false;
 
     void DrawUI();
 
