@@ -166,7 +166,7 @@ void SettingsScene::Draw() {
     createDifficultyBlock();
     createVolumeBlock();
     
-    returnMainButton->Draw();
+    returnMainButton->Draw(GetMousePosition());
 }
 
 void SettingsScene::createDifficultyBlock() {

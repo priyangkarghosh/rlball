@@ -2,6 +2,7 @@
 #include "raylib.h"
 #include "core/scene/Scene.hpp"
 #include "core/ui/button.hpp"
+#include <memory>
 
 class ResultScene : public Scene {
     public:
@@ -17,7 +18,8 @@ class ResultScene : public Scene {
         int rightScore; 
         Texture2D backgroundTexture;   
         Texture2D winTexture;
+        Texture2D retryButtonTemp;
         Vector2 resultPosition;
-        Button *retryButton;
-        Button *homeButton;
+        std::unique_ptr<Button> retryButton;
+        std::unique_ptr<Button> homeButton;
 };

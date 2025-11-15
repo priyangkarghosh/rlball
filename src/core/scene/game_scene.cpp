@@ -204,10 +204,16 @@ void GameScene::Draw() {
     DrawText(TextFormat("Speed: %.1f m/s", speed), 10, 200, 18, WHITE);
 
     this->DrawUI();
- if (timer <= -3) {
-        
-        Scene::LoadScene(new ResultScene(leftScore, rightScore));
-    }   
+    if (timer <= -3) {
+            
+            Scene::LoadScene(new ResultScene(leftScore, rightScore));
+        }
+    
+    if (pause) {
+        DrawRectangle(0,0, GetScreenWidth(), GetScreenHeight(), Fade(BLACK, 0.5f));
+        DrawText("Press p to resume", GetScreenWidth()/2 - 125, GetScreenHeight()/2, 30, WHITE);
+    }
+    
 
 }
 

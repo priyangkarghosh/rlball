@@ -4,6 +4,7 @@
 #include "core/scene/game_scene.hpp"
 #include "core/scene/settings_scene.hpp"
 #include "core/ui/button.hpp"
+#include <memory>
 
 class MenuScene : public Scene {
 public:
@@ -18,9 +19,9 @@ public:
 
 private:
     Texture2D backgroundTexture;
-    Texture2D LogoTexture;
+    Texture2D logoTexture;
     Vector2 titlePosition;
-    Button *PlayButton;
-    Button *SettingsButton;
-    Button *QuitButton;
+    std::unique_ptr<Button> playButton;
+    std::unique_ptr<Button> settingsButton;
+    std::unique_ptr<Button> quitButton;
 };
