@@ -234,7 +234,7 @@ float Simulation::CalculateReward(const Side side, const Car& car) const {
         // reward for change of ball velocity
         float ballSpeed = ball->Speed();
         float deltaSpeed = ballSpeed - previousBallSpeed;
-        reward += std::min(abs(deltaSpeed) / 4.5f,  1.0f) * 4.0f;
+        reward += std::min(abs(deltaSpeed) / 5.0f,  1.0f) * 5.0f * (1 + growthFactor * 0.6f);
         
         // bonus for hitting with front of car
         b2Vec2 carToBall = b2Normalize(b2Sub(ball->Position(), car.Position()));
@@ -245,8 +245,11 @@ float Simulation::CalculateReward(const Side side, const Car& car) const {
 
     // 2 --> boosting
     float boostRatio = car.CurrentBoostRatio();
-    float boostReward = ((boostRatio > 0.05) ? sqrt(boostRatio) : 0.0f) * 5.0f;
+    float boostReward = ((boostRatio > 0.05) ? sqrt(boostRatio) : 0.0f) * 6.0f;
     reward += boostReward;
+    
+    // small punishment for boosting while going backwards
+    reward -= (car.GetDriveInput() == -1 && car.IsBoosting()) * 1.0f;
 
     // DECAYING DENSE REWARDS
     // 3 --> start with rewarding velocity towards the ball
@@ -254,22 +257,34 @@ float Simulation::CalculateReward(const Side side, const Car& car) const {
     b2Vec2 carToBall = b2Normalize(b2Sub(ball->Position(), car.Position()));
     b2Vec2 carVelocity = b2Normalize(car.Velocity());
     float velocityAlignment = std::max(0.0f, b2Dot(carVelocity, carToBall));
-    float velocityReward = velocityAlignment * 2.0f;
-    reward += velocityReward * decayFactor;
+    float velocityReward = velocityAlignment * 1.5f;
+    reward += velocityReward * (1 + decayFactor);
 
     // 4 --> start with rewarding being close to the ball
     //       slowly decay as they learn
     float distToBall = b2Length(b2Sub(ball->Position(), car.Position()));
     float deltaDist = ((side == LEFT) ? previousDistToBallA : previousDistToBallB) - distToBall;
-    float proximityReward = std::max(0.0f, deltaDist) * 2.0f;
-    reward += proximityReward * decayFactor;
+    float proximityReward = std::max(0.0f, deltaDist) * 1.5f;
+    reward += proximityReward * (1 + decayFactor);
 
     // 5 --> reward the ball going fast
     //       slowly grow as the agent learns
-    float ballSpeed = ball->Speed();
-    float speedRatio = std::min(1.0f, ballSpeed / (carProps.maxSpeed * 1.5f));
-    float speedReward = speedRatio * 4.0f;
-    reward += speedReward * growthFactor;
+    // float ballSpeed = ball->Speed();
+    // b2Vec2 ballVelocity = b2Normalize(ball->Velocity());
+
+    // // target direction
+    // float ballX = ball->Position().x;
+    // bool ballOnOurSide = (side == LEFT) ? (ballX < arenaProps.position.x) : (ballX > arenaProps.position.x);
+    // b2Vec2 toOpponentGoal = (side == LEFT) ? b2Vec2{1.0f, 0.0f} : b2Vec2{-1.0f, 0.0f};
+
+    // // calculate weights
+    // float directionAlignment = std::max(0.0f, b2Dot(ballVelocity, toOpponentGoal));
+    // float speedRatio = std::min(1.0f, ballSpeed / (carProps.maxSpeed * 1.5f));
+    // float positionWeight = ballOnOurSide ? 1.0f : 1.5f;
+
+    // // apply reward with growth factor
+    // float speedReward = speedRatio * directionAlignment * positionWeight * 4.0f;
+    // reward += speedReward * growthFactor;
     return reward;
 }
 

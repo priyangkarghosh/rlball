@@ -8,8 +8,8 @@ from supersuit.vector.sb3_vector_wrapper import SB3VecEnvWrapper
 from scheduler import linear_schedule
 
 # === paths ===
-model_path = r"C:\\Users\\PGOSH\Documents\\Projects\\Elec376_F25_group11\\checkpoints\soccer_agent_40000000_steps.zip"
-vnorm_path = r"C:\\Users\\PGOSH\Documents\\Projects\\Elec376_F25_group11\\checkpoints\soccer_agent_vecnormalize_40000000_steps.pkl"
+model_path = r"soccer_agent.zip"
+vnorm_path = r"vec_normalize.pkl"
 
 # === rebuild environment ===
 env = Env()
@@ -19,27 +19,29 @@ env = SB3VecEnvWrapper(env)
 # load VecNormalize stats from checkpoint
 env = VecNormalize.load(vnorm_path, env)
 env.training = True
+env.norm_obs = True
 env.norm_reward = True
 env = VecMonitor(env)
 
 # === load checkpointed model ===
-model = PPO.load(model_path, env=env)
+model = PPO.load(model_path, env=env, device='cpu')
 
 # reapply learning rate schedule
-model.learning_rate = linear_schedule(2e-4, 2e-5)
+model.learning_rate = linear_schedule(5e-4, 1e-5)
+model.ent_coef = 0.05
 
 # === add checkpointing ===
 checkpoint_callback = CheckpointCallback(
     save_freq=5_000_000,
-    save_path="./checkpoints_continued/",
-    name_prefix="soccer_agent_continued",
+    save_path="./checkpoints_b1/",
+    name_prefix="soccer_agent",
     save_replay_buffer=True,
     save_vecnormalize=True,
 )
 
 # === continue training ===
 model.learn(
-    total_timesteps=3_300_000,
+    total_timesteps=55_000_000,
     log_interval=10,
     progress_bar=True,
     reset_num_timesteps=False,
