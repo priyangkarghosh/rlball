@@ -39,13 +39,13 @@ void GameScene::Load(bool headless) {
     // === Create agents ===
     agentA = std::make_unique<Agent>(*agentCar);
     agentA->SetActionRepeat(8);
-    agentA->SetParentScene(this);   // ✅ add this
+    agentA->SetParentScene(this);   //  add this
     agentA->agentID = 1;            // 1 = right side AI
 
     if (headlessMode) {
         agentB = std::make_unique<Agent>(*playerCar);
         agentB->SetActionRepeat(8);
-        agentB->SetParentScene(this);  // ✅ add this too
+        agentB->SetParentScene(this);  //  add this too
         agentB->agentID = 0;
     } else {
         bool connected = agentA->ConnectToInferenceServer("127.0.0.1", 6000);
@@ -60,6 +60,9 @@ void GameScene::Load(bool headless) {
     Vector2 pauseButtonPosition= { GetScreenWidth() - gameButtonWidth - 20.0f, GetScreenHeight() - gameButtonHeight - 20.0f};
 
     pauseButton = std::make_unique<Button>("include/assets/pause_button.png", pauseButtonPosition, 0.15f);
+
+    Vector2 backButtonPosition= {20.0f, GetScreenHeight() - gameButtonHeight - 20.0f};
+    backButton = std::make_unique<Button>("include/assets/back_button_gamescene.png", backButtonPosition, 0.19f);
     UnloadTexture(pauseButtonTemp);
 
 
@@ -124,6 +127,10 @@ void GameScene::Update(float deltaTime) {
     //Pause functionality
     if (pause)
         return;
+    //Back button functionality
+    if (backButton->isPressed(mousePosition, mouseClick)){
+         LoadScene(new MenuScene());
+    }
 
     // Handle input for the player car
     float driveInput = 0;
@@ -220,14 +227,25 @@ void GameScene::Draw() {
 
     this->DrawUI();
 
+    //Switch to result screen when game ends
     if (timer <= -1) {
             Scene::LoadScene(new ResultScene(leftScore, rightScore));
         }
-    
+    //Draw back and pause buttons
+    if (!pause) {
+         pauseButton->Draw(GetMousePosition()); 
+         backButton->Draw(GetMousePosition()); } 
+    else { 
+        pauseButton->Draw(); 
+        backButton->Draw(); } 
+
+    //Pause overlay
     if (pause) {
         DrawRectangle(0,0, GetScreenWidth(), GetScreenHeight(), Fade(BLACK, 0.5f));
         DrawText("Press p to resume", GetScreenWidth()/2 - 125, GetScreenHeight()/2, 30, WHITE);
     }
+
+ 
     
 
 }

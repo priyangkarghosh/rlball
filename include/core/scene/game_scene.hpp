@@ -21,6 +21,7 @@ private:
     ArenaProperties arenaProps;
     std::unique_ptr<Arena> arena;
     std::unique_ptr<Button> pauseButton;
+    std::unique_ptr<Button> backButton;
 
     // move this to the bottom
     std::unique_ptr<World> world;
