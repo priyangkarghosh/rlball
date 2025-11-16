@@ -59,6 +59,7 @@ public:
     
     inline float GetDriveInput() const { return driveInput; }
     inline float GetSteerInput() const { return steerInput; }
+    inline bool GetBoostInput() const { return boostActive; }
     inline bool IsBoosting() const { return isBoosting; }
     inline const CarProperties& Properties() const { return props; }
     
