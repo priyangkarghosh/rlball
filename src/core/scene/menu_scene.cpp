@@ -72,7 +72,7 @@ void MenuScene::Update(float deltaTime) {
 
 
     //Check if left mouse button is pressed
-    bool mouse = IsMouseButtonPressed(MOUSE_LEFT_BUTTON);
+    bool mouseClick = IsMouseButtonPressed(MOUSE_LEFT_BUTTON);
 
     //Set cursor to default setting 
     SetMouseCursor(MOUSE_CURSOR_DEFAULT);
@@ -82,19 +82,19 @@ void MenuScene::Update(float deltaTime) {
         SetMouseCursor(MOUSE_CURSOR_POINTING_HAND);
     }
     //if button is pressed then load the correct screen
-    if (playButton->isPressed(mousePoint, mouse)) {
+    if (playButton->isPressed(mousePoint, mouseClick)) {
         std::cout << "[TRACE] Play pressed - queueing LoadScene(GameScene)" << std::endl;
         LoadScene(new GameScene());
         return;
     }
 
-    if (settingsButton->isPressed(mousePoint, mouse)) {
+    if (settingsButton->isPressed(mousePoint, mouseClick)) {
         std::cout << "[TRACE] Settings pressed - queueing LoadScene(SettingsScene)" << std::endl;
         LoadScene(new SettingsScene());
         return;
     }
 
-    if (quitButton->isPressed(mousePoint, mouse)) {
+    if (quitButton->isPressed(mousePoint, mouseClick)) {
         CloseWindow();
     }    
 }

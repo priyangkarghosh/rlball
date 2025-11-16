@@ -20,8 +20,9 @@ private:
     std::unique_ptr<Ball> ball;
     ArenaProperties arenaProps;
     std::unique_ptr<Arena> arena;
+    std::unique_ptr<Button> pauseButton;
 
-    // 🔽 move this to the bottom 🔽
+    // move this to the bottom
     std::unique_ptr<World> world;
 
     b2Vec2 arenaPosPixels;

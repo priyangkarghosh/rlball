@@ -53,6 +53,16 @@ void GameScene::Load(bool headless) {
             std::cerr << "[WARN] Could not connect to PPO inference server. Falling back to random policy.\n";
     }
 
+    Texture2D pauseButtonTemp = LoadTexture("include/assets/pause_button.png");
+    float gameButtonWidth = pauseButtonTemp.width * .15f;
+    float gameButtonHeight = pauseButtonTemp.height * .15f;
+
+    Vector2 pauseButtonPosition= { GetScreenWidth() - gameButtonWidth - 20.0f, GetScreenHeight() - gameButtonHeight - 20.0f};
+
+    pauseButton = std::make_unique<Button>("include/assets/pause_button.png", pauseButtonPosition, 0.15f);
+    UnloadTexture(pauseButtonTemp);
+
+
     std::cout << "[DEBUG] GameScene::Load() completed" << std::endl;
 }
 
@@ -81,6 +91,8 @@ void GameScene::Unload() {
     }
     if (world) {
         world.reset();
+    } if (pauseButton) {
+        pauseButton.reset();
     }
     
     std::cout << "[DEBUG] GameScene::Unload() completed" << std::endl;
@@ -102,8 +114,11 @@ void GameScene::ResetPositions() {
 }
 
 void GameScene::Update(float deltaTime) {
+    Vector2 mousePosition = GetMousePosition();
+    bool mouseClick = IsMouseButtonPressed(MOUSE_LEFT_BUTTON);
+
     //Toggle pause
-    if (IsKeyPressed(KEY_P)) {
+    if ((IsKeyPressed(KEY_P) && pause) || (pauseButton->isPressed(mousePosition, mouseClick) && !pause)) {
         pause = !pause;
     }
     //Pause functionality
@@ -204,8 +219,8 @@ void GameScene::Draw() {
     DrawText(TextFormat("Speed: %.1f m/s", speed), 10, 200, 18, WHITE);
 
     this->DrawUI();
-    if (timer <= -3) {
-            
+
+    if (timer <= -1) {
             Scene::LoadScene(new ResultScene(leftScore, rightScore));
         }
     
@@ -235,6 +250,12 @@ void GameScene::DrawUI() {
 
     // draw timer in the center
     DrawText(timeText, centerX - MeasureText(timeText, timerFontSize) / 2, 20, timerFontSize, RAYWHITE);
+
+    if (!pause) {
+        pauseButton->Draw(GetMousePosition());
+    } else {
+        pauseButton->Draw();
+    }
 }
 
 void GameScene::ResetEpisode() {
