@@ -8,8 +8,8 @@ from supersuit.vector.sb3_vector_wrapper import SB3VecEnvWrapper
 from scheduler import linear_schedule
 
 # === paths ===
-model_path = r"rlsoc.zip"
-vnorm_path = r"vec_normalize.pkl"
+model_path = r"C:\\Users\\PGOSH\Documents\\Projects\\Elec376_F25_group11\\checkpoints_c2\\rlsoc_320001664_steps.zip"
+vnorm_path = r"C:\\Users\\PGOSH\Documents\\Projects\\Elec376_F25_group11\\checkpoints_c2\\rlsoc_vecnormalize_320001664_steps.pkl"
 
 # === rebuild environment ===
 env = Env()

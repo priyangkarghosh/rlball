@@ -24,6 +24,15 @@ struct Zone {
     b2Vec2 max;
 };
 
+struct Shot {
+    Side shooter;
+    float timestamp;
+    bool active;
+
+    // if the agent already applied a reward for the shot attempt
+    bool rewarded;
+};
+
 class Simulation {
 private:
     // current sim iteration
@@ -55,6 +64,7 @@ private:
 
     // state variables
     Side scorer;
+    Shot shotAttempt;
     double currentTime;
 
     // ball tracking

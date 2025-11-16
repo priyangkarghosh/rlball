@@ -198,13 +198,13 @@ float Simulation::CalculateReward(const Side side, const Car& car) const {
     // sparse --> goal scoring
     if (scorer != NONE) {
         if (scorer == side) { // we scored
-            reward = 150.0f;
+            reward = 200.0f;
 
             // reward for scoring when the ball is going fast
             if (ball->Speed() > carProps.maxSpeed * 1.2f) reward += 20.0f;
         } else {
             // punish for being scored on and own goaling
-            reward -= previousBallContactEntity == car.GetEntityId() ? 200 : 100;
+            reward -= previousBallContactEntity == car.GetEntityId() ? 300 : 200;
 
             // punish for being far from the ball when scored on
             float distToBall = b2Length(b2Sub(ball->Position(), car.Position()));
@@ -414,6 +414,8 @@ bool Simulation::PreSolveCallback(b2ShapeId shapeIdA, b2ShapeId shapeIdB, b2Mani
         int contactId = (idA == ballId) ? idB : idA;
         sim->previousBallContactEntity = contactId;
         sim->previousBallContactTime = sim->currentTime;
+
+        // check if this is a shot on goal
     }
     
     return true;
