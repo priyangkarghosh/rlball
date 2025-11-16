@@ -16,7 +16,7 @@ public:
         b2Vec2 position, 
         float radius, 
         float friction=0.3f, 
-        float restitution=0.7f,
+        float restitution=0.6f,
         bool enablePreSolveEvents=false
     );
     ~Ball();

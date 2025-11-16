@@ -40,7 +40,7 @@ struct CarProperties {
     float maxBoostAmount = 100.0f;
     float boostConsumptionRate = 43.0f;
     float boostRegenerationRate = 15.0f;
-    float boostRegenDelay = 2.5f; // seconds
+    float boostRegenDelay = 1.75f; // seconds
    
     // steering (degrees)
     float maxSteerAngle = 42.0f;

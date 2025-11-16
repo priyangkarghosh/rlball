@@ -15,8 +15,8 @@ Ball::Ball(
     b2BodyDef ballDef = b2DefaultBodyDef();
     ballDef.type = b2_dynamicBody;
     ballDef.position = position;
-    ballDef.linearDamping = 0.8f;
-    ballDef.angularDamping = 0.5f;
+    ballDef.linearDamping = 0.2f;
+    ballDef.angularDamping = 0.2f;
     bodyId = b2CreateBody(world.GetWorldId(), &ballDef);
     
     // create the ball shape
@@ -25,7 +25,7 @@ Ball::Ball(
     circle.radius = radius;
     
     b2ShapeDef shapeDef = b2DefaultShapeDef();
-    shapeDef.density = 0.5f;
+    shapeDef.density = 0.1f;
     shapeDef.material.friction = friction;
     shapeDef.material.restitution = restitution;
     shapeDef.enablePreSolveEvents = enablePreSolveEvents;

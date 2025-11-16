@@ -245,7 +245,7 @@ float Simulation::CalculateReward(const Side side, const Car& car) const {
 
     // 2 --> boosting
     float boostRatio = car.CurrentBoostRatio();
-    float boostReward = ((boostRatio > 0.05) ? sqrt(boostRatio) : 0.0f) * 6.0f;
+    float boostReward = ((boostRatio > 0.05 && currentTime >= 6.0f) ? sqrt(boostRatio) : 0.0f) * 8.0f;
     if (car.IsBoosting()) {
         b2Vec2 carToBall = b2Normalize(b2Sub(ball->Position(), car.Position()));
         b2Vec2 frontDirection = b2Body_GetWorldVector(car.GetBodyId(), {0, 1});
@@ -261,18 +261,18 @@ float Simulation::CalculateReward(const Side side, const Car& car) const {
     // DECAYING DENSE REWARDS
     // 3 --> start with rewarding velocity towards the ball
     //       slowly decay as they learn
-    b2Vec2 carToBall = b2Normalize(b2Sub(ball->Position(), car.Position()));
-    b2Vec2 carVelocity = b2Normalize(car.Velocity());
-    float velocityAlignment = std::max(0.0f, b2Dot(carVelocity, carToBall));
-    float velocityReward = velocityAlignment * 1.5f;
-    reward += velocityReward * (1 + decayFactor);
+    // b2Vec2 carToBall = b2Normalize(b2Sub(ball->Position(), car.Position()));
+    // b2Vec2 carVelocity = b2Normalize(car.Velocity());
+    // float velocityAlignment = std::max(0.0f, b2Dot(carVelocity, carToBall));
+    // float velocityReward = velocityAlignment * 1.5f;
+    // reward += velocityReward * (1 + decayFactor);
 
-    // 4 --> start with rewarding being close to the ball
-    //       slowly decay as they learn
-    float distToBall = b2Length(b2Sub(ball->Position(), car.Position()));
-    float deltaDist = ((side == LEFT) ? previousDistToBallA : previousDistToBallB) - distToBall;
-    float proximityReward = std::max(0.0f, deltaDist) * 1.5f;
-    reward += proximityReward * (1 + decayFactor);
+    // // 4 --> start with rewarding being close to the ball
+    // //       slowly decay as they learn
+    // float distToBall = b2Length(b2Sub(ball->Position(), car.Position()));
+    // float deltaDist = ((side == LEFT) ? previousDistToBallA : previousDistToBallB) - distToBall;
+    // float proximityReward = std::max(0.0f, deltaDist) * 1.5f;
+    // reward += proximityReward * (1 + decayFactor);
 
     // 5 --> reward the ball going fast
     //       slowly grow as the agent learns

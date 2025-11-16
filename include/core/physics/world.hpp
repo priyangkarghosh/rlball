@@ -6,7 +6,7 @@ class World {
     private:
         const b2WorldId worldId;
         const int substeps;
-        static constexpr float pixelsPerMeter = 50.0f;
+        static constexpr float pixelsPerMeter = 32.0f;
     
     public:
         // constructors
