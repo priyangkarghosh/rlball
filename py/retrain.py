@@ -41,7 +41,7 @@ checkpoint_callback = CheckpointCallback(
 
 # === continue training ===
 model.learn(
-    total_timesteps=50_000_000,
+    total_timesteps=16_000_000,
     log_interval=10,
     progress_bar=True,
     reset_num_timesteps=False,

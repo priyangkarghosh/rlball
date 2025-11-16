@@ -253,17 +253,18 @@ float Simulation::CalculateReward(const Side side, const Car& car) const {
     float boostRatio = car.CurrentBoostRatio();
     float boostReward = 0.0f;
     if (boostRatio <= 0.05f) boostReward -= 3.0f;
-    else boostReward += (currentTime >= 6.0f ? sqrt(boostRatio) : 0.0f) * 10.0f;
+    else boostReward += sqrt(boostRatio) * 10.0f;
     if (car.GetBoostInput()) {
-        if (boostRatio <= 0.08f) boostReward -= 7.0f;
+        if (boostRatio <= 0.1f) boostReward -= 6.0f;
+        else if (boostRatio <= 0.2f) boostReward -= 3.0f;
 
         b2Vec2 carToBall = b2Normalize(b2Sub(ball->Position(), car.Position()));
         b2Vec2 frontDirection = b2Body_GetWorldVector(car.GetBodyId(), {0, 1});
         float frontAlignment = std::max(0.0f, b2Dot(frontDirection, carToBall));
 
         // reward boosting toward ball
-        if (frontAlignment > 0.7f && car.GetDriveInput() == 1) boostReward += car.IsBoosting() ? 5.0f : 2.0f;
-        else boostReward -= (car.GetDriveInput() == -1) ? 5.0f : 2.0f;
+        if (frontAlignment > 0.7f && car.GetDriveInput() == 1) boostReward += car.IsBoosting() ? 3.0f : 1.0f;
+        else boostReward -= (car.GetDriveInput() == -1) ? 6.0f : (boostRatio <= 0.20f ? 4.0 : 0.0);
     }
 
     reward += boostReward;
