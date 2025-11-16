@@ -28,7 +28,7 @@ model = PPO(
     env, 
     n_epochs=5,
     policy_kwargs=policy_kwargs,
-    learning_rate=linear_schedule(1e-3, 1e-5),
+    learning_rate=linear_schedule(3e-4, 1e-5),
     ent_coef=0.08,
     vf_coef=0.5,
     gamma=gamma,
@@ -41,14 +41,14 @@ model = PPO(
 # create checkpoint and start training
 checkpoint_callback = CheckpointCallback(
     save_freq=5_000_000,
-    save_path="./checkpoints_b0/",
+    save_path="./checkpoints_c0/",
     name_prefix="rlsoc",
     save_replay_buffer=True,
     save_vecnormalize=True
 )
 
 model.learn(
-    total_timesteps=150_000_000, 
+    total_timesteps=200_000_000, 
     log_interval=20, 
     progress_bar=True,
     callback=checkpoint_callback
