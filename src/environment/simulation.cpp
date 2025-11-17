@@ -280,45 +280,54 @@ float Simulation::CalculateReward(const Side side, const Car& car) {
     float decayFactor = std::exp(-iteration / DECAY_CONSTANT);
     float growthFactor = 1.0f - decayFactor;
     
-    // Determine opponent goal position
-    b2Vec2 opponentGoal = {side == LEFT ? arenaProps.size.x / 2 : -arenaProps.size.x / 2, 0.0f};
-    b2Vec2 ownGoal = {side == LEFT ? -arenaProps.size.x / 2 : arenaProps.size.x / 2, 0.0f};
+    // Goal line definitions
+    float leftGoalX = arenaProps.position.x - arenaProps.size.x / 2;
+    float rightGoalX = arenaProps.position.x + arenaProps.size.x / 2;
+    float goalYMin = arenaProps.position.y - arenaProps.goalWidth / 2;
+    float goalYMax = arenaProps.position.y + arenaProps.goalWidth / 2;
     
-    // 1 --> ball touch with DIRECTIONAL reward
+    b2Vec2 ballPos = ball->Position();
+    float clampedY = std::clamp(ballPos.y, goalYMin, goalYMax);
+    
+    // Closest points on goal lines
+    b2Vec2 opponentGoal = {side == LEFT ? rightGoalX : leftGoalX, clampedY};
+    b2Vec2 ownGoal = {side == LEFT ? leftGoalX : rightGoalX, clampedY};
+    
+    // 1 --> ball touch
     if (previousBallContactEntity == car.GetEntityId() && 
         (currentTime - previousBallContactTime) <= step * 1.2f
     ) {
-        reward += 10.0f;
+        reward += 8.0f;
         
-        // Reward for ball speed change
+        // reward for ball speed change
         float ballSpeed = ball->Speed();
         float deltaSpeed = ballSpeed - previousBallSpeed;
-        reward += std::min(abs(deltaSpeed) / 5.0f, 1.0f) * 5.0f * (1 + growthFactor * 0.6f);
+        reward += std::min(abs(deltaSpeed) / 5.0f, 1.0f) * 5.0f;
         
-        // **NEW: Reward hitting ball toward opponent goal**
-        b2Vec2 ballToGoal = b2Normalize(b2Sub(opponentGoal, ball->Position()));
+        // reward for hitting towards enemy net
+        b2Vec2 ballToGoal = b2Normalize(b2Sub(opponentGoal, ballPos));
         b2Vec2 ballVelocity = b2Normalize(ball->Velocity());
         float goalAlignment = std::max(0.0f, b2Dot(ballVelocity, ballToGoal));
-        reward += goalAlignment * 15.0f; // Strong reward for goal-directed hits
+        reward += goalAlignment * 8.0f; // strong reward for goal-directed hits
         
-        // Bonus for hitting with front of car
-        b2Vec2 carToBall = b2Normalize(b2Sub(ball->Position(), car.Position()));
+        // bonus for hitting with front of car
+        b2Vec2 carToBall = b2Normalize(b2Sub(ballPos, car.Position()));
         b2Vec2 frontDirection = b2Body_GetWorldVector(car.GetBodyId(), {0, 1});
         float frontAlignment = std::max(0.0f, b2Dot(frontDirection, carToBall));
         reward += frontAlignment * 1.5f;
     }
     
-    // 2 --> boosting (keep your existing logic)
+    // 2 --> boosting
     float boostRatio = car.CurrentBoostRatio();
     float boostReward = 0.0f;
     if (boostRatio <= 0.05f) boostReward -= 3.0f;
-    else boostReward += sqrt(boostRatio) * 6.0f;
+    else boostReward += sqrt(boostRatio) * 7.0f;
     
     if (car.GetBoostInput()) {
         if (boostRatio <= 0.1f) boostReward -= 4.0f;
         else if (boostRatio <= 0.2f) boostReward -= 2.0f;
         
-        b2Vec2 carToBall = b2Normalize(b2Sub(ball->Position(), car.Position()));
+        b2Vec2 carToBall = b2Normalize(b2Sub(ballPos, car.Position()));
         b2Vec2 frontDirection = b2Body_GetWorldVector(car.GetBodyId(), {0, 1});
         float frontAlignment = std::max(0.0f, b2Dot(frontDirection, carToBall));
         
@@ -330,35 +339,38 @@ float Simulation::CalculateReward(const Side side, const Car& car) {
     }
     reward += boostReward;
     
-    // 3 --> **MODIFIED: Reward ball movement toward goal, not just car movement**
-    b2Vec2 ballToGoal = b2Sub(opponentGoal, ball->Position());
-    float distBallToGoal = b2Length(ballToGoal);
+    // 3 --> start with rewarding velocity towards the ball
+    //       slowly decay as they learn
+    b2Vec2 carToBall = b2Normalize(b2Sub(ball->Position(), car.Position()));
+    b2Vec2 carVelocity = b2Normalize(car.Velocity());
+    float velocityAlignment = std::max(0.0f, b2Dot(carVelocity, carToBall));
+    float velocityReward = velocityAlignment * 3.0f;
+    reward += velocityReward;// * (1 + decayFactor);
+
+    // 4 --> start with rewarding being close to the ball
+    //       slowly decay as they learn
+    float distToBall = b2Length(b2Sub(ball->Position(), car.Position()));
+    float deltaDist = ((side == LEFT) ? previousDistToBallA : previousDistToBallB) - distToBall;
+    float proximityReward = std::max(0.0f, deltaDist) * 3.0f;
+    reward += proximityReward;// * (1 + decayFactor);
+
+    // 5 --> reward ball movement toward enemy goal
+    float distBallToGoal = b2Length(b2Sub(opponentGoal, ballPos));
     float prevDistBallToGoal = (side == LEFT) ? previousBallToGoalDistA : previousBallToGoalDistB;
     float ballGoalProgress = prevDistBallToGoal - distBallToGoal;
-    reward += ballGoalProgress * 8.0f * decayFactor; // Reward ball getting closer to goal
+    reward += ballGoalProgress * 8.0f;
     
-    // 4 --> **MODIFIED: Reward strategic positioning, not just proximity**
-    float distToBall = b2Length(b2Sub(ball->Position(), car.Position()));
-    
-    // Only reward proximity if car is between ball and opponent goal (attacking position)
-    b2Vec2 carPos = car.Position();
-    b2Vec2 ballPos = ball->Position();
-    bool isAttackingSide = (side == LEFT && carPos.x < ballPos.x) || 
-                           (side == RIGHT && carPos.x > ballPos.x);
-    
-    if (isAttackingSide && distToBall < arenaProps.size.x * 0.3f) {
-        float deltaDist = ((side == LEFT) ? previousDistToBallA : previousDistToBallB) - distToBall;
-        float proximityReward = std::max(0.0f, deltaDist) * 3.0f;
-        reward += proximityReward * decayFactor;
-    }
-    
-    // **NEW: Penalty for ball moving toward own goal**
-    float distBallToOwnGoal = b2Length(b2Sub(ownGoal, ball->Position()));
+    // 6 --> penalty for ball moving toward own goal (worse if far from ball)
+    float distBallToOwnGoal = b2Length(b2Sub(ownGoal, ballPos));
     float prevDistBallToOwnGoal = (side == LEFT) ? previousBallToOwnGoalDistA : previousBallToOwnGoalDistB;
     float dangerProgress = prevDistBallToOwnGoal - distBallToOwnGoal;
     if (dangerProgress > 0) {
-        reward -= dangerProgress * 5.0f; // Penalty if ball moves toward own goal
+        float distToBall = b2Length(b2Sub(ballPos, car.Position()));
+        float maxDist = arenaProps.size.x / 2;
+        float distanceMultiplier = 1.0f + (distToBall / maxDist) * 2.0f; // ranges from 1.0x to 3.0x
+        reward -= dangerProgress * 5.0f * distanceMultiplier;
     }
+
     return reward;
 }
 
