@@ -19,6 +19,9 @@ public:
 
     static float getVolumeRatio();
 
+    static Font getGameFont();
+    static float getGameFontSize();
+
     const char* Name() const { return "SettingsScene"; }
 
 private:
@@ -32,6 +35,9 @@ private:
 
     SlideBar* volumeBar;
     static float volumeRatio;
+
+    static Font gameFont;
+
     static bool isLoaded; // keep track if its the first time settings loaded
 
     // Music titleMusic;

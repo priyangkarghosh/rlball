@@ -127,6 +127,5 @@ void MenuScene::Draw() {
     playButton->Draw(GetMousePosition());
     settingsButton->Draw(GetMousePosition());
     quitButton->Draw(GetMousePosition());
-
 }
 

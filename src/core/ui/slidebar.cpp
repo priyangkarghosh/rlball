@@ -49,8 +49,6 @@ void SlideBar::Draw() {
     sliderButton->Draw();
 
     sliderRatio = sliderCurrLen/sliderTotalLen;
-    float textDigit = sliderRatio/1 + (sliderRatio>=0.1 ? 1 : 0) + 2; // calculate number of characters in text
-    DrawText((std::to_string(static_cast<int>(sliderRatio*100)) + "%").c_str(), position.x + size.x/2 - textDigit/2 * 20, position.y - 90, 50, BLUE);
 }
 
 bool SlideBar::isPressed(Vector2 mousePos, bool mousePressed) {
