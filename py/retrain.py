@@ -8,8 +8,8 @@ from supersuit.vector.sb3_vector_wrapper import SB3VecEnvWrapper
 from scheduler import linear_schedule
 
 # === paths ===
-model_path = r"C:\\Users\\PGOSH\Documents\\Projects\\Elec376_F25_group11\\checkpoints_c2\\rlsoc_320001664_steps.zip"
-vnorm_path = r"C:\\Users\\PGOSH\Documents\\Projects\\Elec376_F25_group11\\checkpoints_c2\\rlsoc_vecnormalize_320001664_steps.pkl"
+model_path = r"C:\\Users\\PGOSH\Documents\\Projects\\Elec376_F25_group11\\checkpoints_c3\\rlsoc_440001664_steps.zip"
+vnorm_path = r"C:\\Users\\PGOSH\Documents\\Projects\\Elec376_F25_group11\\checkpoints_c3\\rlsoc_vecnormalize_440001664_steps.pkl"
 
 # === rebuild environment ===
 env = Env()
@@ -33,7 +33,7 @@ model.ent_coef = 0.08
 # === add checkpointing ===
 checkpoint_callback = CheckpointCallback(
     save_freq=5_000_000,
-    save_path="./checkpoints_c2/",
+    save_path="./checkpoints_c3/",
     name_prefix="rlsoc",
     save_replay_buffer=True,
     save_vecnormalize=True,
@@ -41,7 +41,7 @@ checkpoint_callback = CheckpointCallback(
 
 # === continue training ===
 model.learn(
-    total_timesteps=16_000_000,
+    total_timesteps=150_000_000,
     log_interval=10,
     progress_bar=True,
     reset_num_timesteps=False,

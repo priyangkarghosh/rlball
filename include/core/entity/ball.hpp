@@ -15,7 +15,7 @@ public:
         World& world, 
         b2Vec2 position, 
         float radius, 
-        float friction=0.3f, 
+        float friction=0.2f, 
         float restitution=0.6f,
         bool enablePreSolveEvents=false
     );

@@ -24,13 +24,20 @@ struct Zone {
     b2Vec2 max;
 };
 
-struct Shot {
+struct ShotState {
     Side shooter;
-    float timestamp;
-    bool active;
+    bool possibleShot;
 
-    // if the agent already applied a reward for the shot attempt
-    bool rewarded;
+    bool activeShot;
+    float timestamp;
+
+    bool shotRewarded;
+};
+
+struct SaveState {
+    Side saver;
+    bool possibleSave;
+    bool activeSave;
 };
 
 class Simulation {
@@ -64,7 +71,8 @@ private:
 
     // state variables
     Side scorer;
-    Shot shotAttempt;
+    ShotState shotAttempt;
+    SaveState saveAttempt;
     double currentTime;
 
     // ball tracking
@@ -72,12 +80,17 @@ private:
     double previousBallContactTime;
     int previousBallContactEntity;
 
+    bool shotOnLeftGoal;
+    bool shotOnRightGoal;
+
     // agent tracking
     float previousDistToBallA;
-    float previousSufficientBoostTimeA;
+    float previousBallToGoalDistA;
+    float previousBallToOwnGoalDistA;
 
     float previousDistToBallB;
-    float previousSufficientBoostTimeB;
+    float previousBallToGoalDistB;
+    float previousBallToOwnGoalDistB;
 
     // 
     void ApplyInput(const AgentAction& input, Car& car) {
@@ -87,8 +100,10 @@ private:
     }
 
     void GenerateZones(float safetyMargin=0.67f);
-    float CalculateReward(const Side side, const Car& car) const;
+    float CalculateReward(const Side side, const Car& car);
     AgentObservation GetObservation(const Side side, const Car& self, const Car& opp) const;
+
+    void UpdateSaveState(); void UpdateShotState(); bool IsShotOnGoal(Side shooter);
     static bool PreSolveCallback(b2ShapeId shapeIdA, b2ShapeId shapeIdB, b2Manifold* manifold, void* context);
     
 public:
