@@ -12,6 +12,9 @@ bool SettingsScene::diffStateArray[3]; // medium difficulty by default
 float SettingsScene::volumeRatio;
 bool SettingsScene::isLoaded;
 
+// font settings
+Font SettingsScene::gameFont;
+
 SettingsScene::SettingsScene() {}
 
 SettingsScene::~SettingsScene() {
@@ -44,7 +47,10 @@ SettingsScene::~SettingsScene() {
 
 void SettingsScene::Load() {
     std::cout << "[DEBUG] SettingsScene::Load() started" << std::endl;
-    
+
+    // load font if not previously loaded
+    SettingsScene::getGameFont();
+
     // load background and board
     backgroundTexture = LoadTexture("include/assets/soccer_pitch.png");
     boardTexture = LoadTexture("include/assets/wooden_board.png");
@@ -170,13 +176,13 @@ void SettingsScene::Draw() {
 }
 
 void SettingsScene::createDifficultyBlock() {
-    DrawText("Difficulty", 180, 180, 70, YELLOW);
+    DrawTextEx(SettingsScene::gameFont, "Difficulty", (Vector2){200.0f, 180.0f}, SettingsScene::getGameFontSize() * 70, 4, YELLOW);
 
     float heightDiff = 100;
 
-    DrawText("Easy", 180, 270, 50, YELLOW);
-    DrawText("Medium", 180, 270 + heightDiff, 50, YELLOW);
-    DrawText("Hard", 180, 270 + heightDiff*2, 50, YELLOW);
+    DrawTextEx(SettingsScene::gameFont, "Easy", (Vector2){200.0f, 270.0f}, SettingsScene::getGameFontSize() * 50, 0, YELLOW);
+    DrawTextEx(SettingsScene::gameFont, "Medium", (Vector2){200.0f, (float)(270 + heightDiff)}, SettingsScene::getGameFontSize() * 50, 4, YELLOW);
+    DrawTextEx(SettingsScene::gameFont, "Hard", (Vector2){200.0f, (float)(270 + heightDiff*2)}, SettingsScene::getGameFontSize() * 50, 4, YELLOW);
 
     for(int i=0; i < sizeof(emptyBoxButtonArray) / sizeof(emptyBoxButtonArray[0]); i++)
         if (diffStateArray[i]) // found checked box
@@ -185,9 +191,12 @@ void SettingsScene::createDifficultyBlock() {
 }
 
 void SettingsScene::createVolumeBlock() {
-    DrawText("Volume", screenWidth/2 + 175, 180, 70, YELLOW);
+    DrawTextEx(SettingsScene::gameFont, "Volume", (Vector2){(float)(screenWidth/2 + 210), 180.0f}, SettingsScene::getGameFontSize() * 70, 4, YELLOW);
 
     volumeBar->Draw();
+    
+    float textDigit = SettingsScene::volumeRatio/100 + (SettingsScene::volumeRatio>=10 ? 1 : 0) + 2; // calculate number of characters in text
+    DrawTextEx(SettingsScene::getGameFont(), (std::to_string(static_cast<int>(SettingsScene::volumeRatio * 100)) + "%").c_str(), (Vector2){(float)(screenWidth/2 + 280 - textDigit/2 * 20), 300.0f}, SettingsScene::getGameFontSize() * 50, 4, WHITE);
 }
 
 bool* SettingsScene::getDiffStateArray() {
@@ -204,7 +213,21 @@ float SettingsScene::getVolumeRatio() {
     // check if setting scene (& thus music slider) is uninitialized
     if (!SettingsScene::isLoaded) {
         SettingsScene::volumeRatio = 1.0f;
+        SettingsScene::gameFont = LoadFontEx("include/assets/gameFont.ttf", 1000, 0, 0);
         SettingsScene::isLoaded = true;
     }
     return SettingsScene::volumeRatio;
+}
+
+Font SettingsScene::getGameFont() {
+    // check if setting scene (& thus music slider) is uninitialized
+    if (!SettingsScene::isLoaded)
+        SettingsScene::getVolumeRatio(); // get the same variables initialized
+    return SettingsScene::gameFont;
+}
+
+// font size is 1 by default
+float SettingsScene::getGameFontSize() {
+    // use divide instead of multiply to scale down resolution (instead of up scaling)
+    return (float)(SettingsScene::getGameFont().baseSize / 800);
 }

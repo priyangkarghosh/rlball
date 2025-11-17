@@ -109,11 +109,11 @@ void ResultScene::Draw() {
 
    // Draw the score text in the black box
    if (leftScore > rightScore) {
-       DrawText(TextFormat("%d : %d", leftScore, rightScore), GetScreenWidth()/2 - scoreWidth/2, GetScreenHeight()/2-35, 150, RED);
+        DrawTextEx(SettingsScene::getGameFont(), TextFormat("%d : %d", leftScore, rightScore), (Vector2){(float)(GetScreenWidth()/2 - scoreWidth/2 + 60), (float)(GetScreenHeight()/2-35)}, SettingsScene::getGameFontSize() * 150, 4, RED);
    } else if (rightScore > leftScore) {
-       DrawText(TextFormat("%d : %d", leftScore, rightScore), GetScreenWidth()/2 - scoreWidth/2, GetScreenHeight()/2-35, 150, BLUE);
+        DrawTextEx(SettingsScene::getGameFont(), TextFormat("%d : %d", leftScore, rightScore), (Vector2){(float)(GetScreenWidth()/2 - scoreWidth/2 + 60), (float)(GetScreenHeight()/2-35)}, SettingsScene::getGameFontSize() * 150, 4, BLUE);
    } else {
-       DrawText(TextFormat("%d : %d", leftScore, rightScore), GetScreenWidth()/2 - scoreWidth/2, GetScreenHeight()/2-35, 150, WHITE);
+        DrawTextEx(SettingsScene::getGameFont(), TextFormat("%d : %d", leftScore, rightScore), (Vector2){(float)(GetScreenWidth()/2 - scoreWidth/2 + 60), (float)(GetScreenHeight()/2-35)}, SettingsScene::getGameFontSize() * 150, 4, WHITE);
    }
 
     // Draw buttons

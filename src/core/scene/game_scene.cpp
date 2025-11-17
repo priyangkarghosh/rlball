@@ -208,22 +208,22 @@ void GameScene::Draw() {
     playerCar->Draw(renderStyle, 0);
     agentCar->Draw(renderStyle, 1);
     ball->Draw(renderStyle);
-
+    
     // Draw UI
-    DrawText("Controls:", 10, 10, 20, WHITE);
-    DrawText("W/S or Up/Down - Drive", 10, 35, 18, WHITE);
-    DrawText("A/D or Left/Right - Steer", 10, 55, 18, WHITE);
-    DrawText("Space - Boost", 10, 75, 18, WHITE);
+    DrawTextEx(SettingsScene::getGameFont(), "Controls:", (Vector2){10.0f, 10.0f}, SettingsScene::getGameFontSize() * 20, 4, WHITE);
+    DrawTextEx(SettingsScene::getGameFont(), "W/S or Up/Down - Drive", (Vector2){10.0f, 35.0f}, SettingsScene::getGameFontSize() * 20, 4, WHITE);
+    DrawTextEx(SettingsScene::getGameFont(), "A/D or Left/Right - Steer", (Vector2){10.0f, 55.0f}, SettingsScene::getGameFontSize() * 20, 4, WHITE);
+    DrawTextEx(SettingsScene::getGameFont(), "Space - Boost", (Vector2){10.0f, 75.0f}, SettingsScene::getGameFontSize() * 20, 4, WHITE);
     
     // Draw boost meter
     float boostPercentage = playerCar->CurrentBoostPercentage();
-    DrawText("Boost:", 10, 170, 20, WHITE);
+    DrawTextEx(SettingsScene::getGameFont(), "Boost:", (Vector2){10.0f, 170.0f}, SettingsScene::getGameFontSize() * 20, 4, WHITE);
     DrawRectangle(70, 170, boostPercentage * 2, 20, ORANGE);
     DrawRectangleLines(70, 170, 200, 20, WHITE);
     
     // Draw speed
     float speed = playerCar->Speed();
-    DrawText(TextFormat("Speed: %.1f m/s", speed), 10, 200, 18, WHITE);
+    DrawTextEx(SettingsScene::getGameFont(), TextFormat("Speed: %.1f m/s", speed), (Vector2){10.0f, 200.0f}, SettingsScene::getGameFontSize() * 20, 4, WHITE);
 
     this->DrawUI();
 
@@ -242,7 +242,7 @@ void GameScene::Draw() {
     //Pause overlay
     if (pause) {
         DrawRectangle(0,0, GetScreenWidth(), GetScreenHeight(), Fade(BLACK, 0.5f));
-        DrawText("Press p to resume", GetScreenWidth()/2 - 125, GetScreenHeight()/2, 30, WHITE);
+        DrawTextEx(SettingsScene::getGameFont(), "Press p to resume", (Vector2){(float)(GetScreenWidth()/2 - 110), (float)(GetScreenHeight()/2)}, SettingsScene::getGameFontSize() * 30, 4, WHITE);
     }
 
  
@@ -267,7 +267,7 @@ void GameScene::DrawUI() {
     DrawRectangle(0, 0, screenWidth, 60, Fade(BLACK, 0.4f));
 
     // draw timer in the center
-    DrawText(timeText, centerX - MeasureText(timeText, timerFontSize) / 2, 20, timerFontSize, RAYWHITE);
+    DrawTextEx(SettingsScene::getGameFont(), timeText, (Vector2){(float)(centerX - MeasureText(timeText, timerFontSize) / 2) + 5, 20.0f}, SettingsScene::getGameFontSize() * timerFontSize, 4, RAYWHITE);
 
     if (!pause) {
         pauseButton->Draw(GetMousePosition());

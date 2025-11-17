@@ -89,7 +89,7 @@ static void RunGame() {
 
     Music gameMusic = LoadMusicStream("include/assets/sound/game_soundtrack.mp3");
     PlayMusicStream(gameMusic);
-    
+
     // initialize timing variables
     float elapsedFixedTime = 0.0f;
     Scene::LoadScene(new MenuScene());
@@ -119,6 +119,7 @@ static void RunGame() {
 
     Scene::currentScene->Unload();
     delete Scene::currentScene;
+    UnloadFont(SettingsScene::getGameFont());
     UnloadMusicStream(gameMusic); // Unload music stream buffers from RAM
     CloseAudioDevice(); // Close audio device (music streaming is automatically stopped)
     CloseWindow();
