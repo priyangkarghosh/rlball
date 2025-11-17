@@ -8,8 +8,7 @@
 
 class MenuScene : public Scene {
 public:
-    MenuScene();            
-    // ~MenuScene();           
+    MenuScene();                
 
     void Load() override;   
     void Unload() override;

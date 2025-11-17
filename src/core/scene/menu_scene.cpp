@@ -2,18 +2,6 @@
 #include <iostream>
 
 MenuScene::MenuScene() {}
-// MenuScene::~MenuScene() {
-//     // Unload is called before destructor, so just clean up pointers
-//     if (playButton) {
-//         playButton.reset();
-//     }
-//     if (settingsButton) {
-//         settingsButton.reset();
-//     }
-//     if (quitButton) {
-//         quitButton.reset();
-//     }
-// }
 
 void GameScene::Load() {
     std::cout << "[DEBUG] Entered GameScene::Load" << std::endl;
@@ -68,7 +56,7 @@ void MenuScene::Unload() {
 
 void MenuScene::Update(float deltaTime) {
 
-    Vector2 mousePoint = GetMousePosition();
+    Vector2 mousePosition = GetMousePosition();
 
 
     //Check if left mouse button is pressed
@@ -78,23 +66,23 @@ void MenuScene::Update(float deltaTime) {
     SetMouseCursor(MOUSE_CURSOR_DEFAULT);
 
     //If button is hovering over the screen then change the cursor
-    if (playButton->Hovered(mousePoint) || settingsButton->Hovered(mousePoint) || quitButton->Hovered(mousePoint)) {
+    if (playButton->Hovered(mousePosition) || settingsButton->Hovered(mousePosition) || quitButton->Hovered(mousePosition)) {
         SetMouseCursor(MOUSE_CURSOR_POINTING_HAND);
     }
     //if button is pressed then load the correct screen
-    if (playButton->isPressed(mousePoint, mouseClick)) {
+    if (playButton->isPressed(mousePosition, mouseClick)) {
         std::cout << "[TRACE] Play pressed - queueing LoadScene(GameScene)" << std::endl;
         LoadScene(new GameScene());
         return;
     }
 
-    if (settingsButton->isPressed(mousePoint, mouseClick)) {
+    if (settingsButton->isPressed(mousePosition, mouseClick)) {
         std::cout << "[TRACE] Settings pressed - queueing LoadScene(SettingsScene)" << std::endl;
         LoadScene(new SettingsScene());
         return;
     }
 
-    if (quitButton->isPressed(mousePoint, mouseClick)) {
+    if (quitButton->isPressed(mousePosition, mouseClick)) {
         CloseWindow();
     }    
 }

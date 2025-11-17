@@ -53,21 +53,21 @@ void ResultScene::Update(float deltaTime) {
     SetMouseCursor(MOUSE_CURSOR_DEFAULT);
 
     //Get mouse position
-    Vector2 mousePoint = GetMousePosition();
+    Vector2 mousePosition = GetMousePosition();
 
     //Check if left mouse button is pressed
     bool mouse = IsMouseButtonPressed(MOUSE_LEFT_BUTTON);
 
     //if button is pressed then load the correct screen
-    if (retryButton->Hovered(mousePoint) || homeButton->Hovered(mousePoint)) {
+    if (retryButton->Hovered(mousePosition) || homeButton->Hovered(mousePosition)) {
         SetMouseCursor(MOUSE_CURSOR_POINTING_HAND);
     }
     //Go to a different screen based on the button pressed
-    if (retryButton->isPressed(mousePoint, mouse)) {
+    if (retryButton->isPressed(mousePosition, mouse)) {
         LoadScene(new GameScene());
     }
 
-    if (homeButton->isPressed(mousePoint, mouse)) {
+    if (homeButton->isPressed(mousePosition, mouse)) {
         LoadScene(new MenuScene());
     }
 

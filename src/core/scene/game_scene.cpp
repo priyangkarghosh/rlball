@@ -117,8 +117,17 @@ void GameScene::ResetPositions() {
 }
 
 void GameScene::Update(float deltaTime) {
+
+    //Set mouse cursor to constantly be default
+    SetMouseCursor(MOUSE_CURSOR_DEFAULT);
+
+    //get mouse postion and click
     Vector2 mousePosition = GetMousePosition();
     bool mouseClick = IsMouseButtonPressed(MOUSE_LEFT_BUTTON);
+    
+     if (backButton->Hovered(mousePosition) || pauseButton->Hovered(mousePosition)) {
+        SetMouseCursor(MOUSE_CURSOR_POINTING_HAND);
+    }
 
     //Toggle pause
     if ((IsKeyPressed(KEY_P) && pause) || (pauseButton->isPressed(mousePosition, mouseClick) && !pause)) {
@@ -128,7 +137,7 @@ void GameScene::Update(float deltaTime) {
     if (pause)
         return;
     //Back button functionality
-    if (backButton->isPressed(mousePosition, mouseClick)){
+    if (backButton->isPressed(mousePosition, mouseClick)) {
          LoadScene(new MenuScene());
     }
 

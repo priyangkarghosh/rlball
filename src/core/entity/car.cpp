@@ -186,7 +186,7 @@ void Car::Draw(const RenderStyle& style, int teamId) {
         }
     }
 
-
+    // Draw player and AI labels
     if (teamId == 0)
         DrawText("P1", carPosPixels.x, carPosPixels.y - world.MetersToPixels(1.0f), 20, WHITE);
     else 
