@@ -242,7 +242,7 @@ void GameScene::Draw() {
     //Pause overlay
     if (pause) {
         DrawRectangle(0,0, GetScreenWidth(), GetScreenHeight(), Fade(BLACK, 0.5f));
-        DrawTextEx(SettingsScene::getGameFont(), "Press p to resume", (Vector2){(float)(GetScreenWidth()/2 - 110), (float)(GetScreenHeight()/2)}, SettingsScene::getGameFontSize() * 30, 4, WHITE);
+        DrawTextEx(SettingsScene::getGameFont(), "Press p to resume", (Vector2){(float)(GetScreenWidth()/2 - 110), (float)(GetScreenHeight()/2 - 15)}, SettingsScene::getGameFontSize() * 30, 4, WHITE);
     }
 
  

@@ -176,7 +176,7 @@ void SettingsScene::Draw() {
 }
 
 void SettingsScene::createDifficultyBlock() {
-    DrawTextEx(SettingsScene::gameFont, "Difficulty", (Vector2){200.0f, 180.0f}, SettingsScene::getGameFontSize() * 70, 4, YELLOW);
+    DrawTextEx(SettingsScene::gameFont, "Difficulty", (Vector2){225.0f, 180.0f}, SettingsScene::getGameFontSize() * 70, 4, YELLOW);
 
     float heightDiff = 100;
 
