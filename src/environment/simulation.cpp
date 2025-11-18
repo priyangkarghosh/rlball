@@ -2,7 +2,7 @@
 #include <algorithm>
 
 static constexpr int TRUNCATION_TIME = 30; // seconds
-static constexpr int MAX_EPISODE_TIME = 300.0f; // seconds
+static constexpr int MAX_EPISODE_TIME = 30.0f; // seconds
 
 // simulaiton environment for the agent
 Simulation::Simulation(
@@ -206,6 +206,7 @@ std::optional<Packets::Step> Simulation::Step(const AgentAction& a, const AgentA
     previousBallToOwnGoalDistB = b2Length(b2Sub(ballPos, closestPointRightGoal));
 
     previousBallSpeed = ball->Speed();
+    previousBallVelocity = ball->Velocity();
 
     shotOnLeftGoal = IsShotOnGoal(RIGHT);
     shotOnRightGoal = IsShotOnGoal(LEFT);
@@ -239,8 +240,8 @@ std::optional<Packets::Step> Simulation::Step(const AgentAction& a, const AgentA
     // create return packet
     Packets::Step stepPacket{};
     stepPacket.numAgents = 2;
-    //stepPacket.terminated = scorer != NONE;
-    stepPacket.terminated = false;
+    stepPacket.terminated = scorer != NONE;
+    //stepPacket.terminated = false;
     stepPacket.truncated = (
         (currentTime - previousBallContactTime) >= TRUNCATION_TIME ||
         currentTime >= MAX_EPISODE_TIME
@@ -274,6 +275,10 @@ float Simulation::CalculateReward(const Side side, const Car& car) {
         }
         return reward;
     }
+
+    else if (currentTime >= MAX_EPISODE_TIME) {
+        reward = -125.0f;
+    }
     
     // DENSE REWARDS
     static const int DECAY_CONSTANT = 10000000;
@@ -297,7 +302,7 @@ float Simulation::CalculateReward(const Side side, const Car& car) {
     if (previousBallContactEntity == car.GetEntityId() && 
         (currentTime - previousBallContactTime) <= step * 1.2f
     ) {
-        reward += 8.0f;
+        reward += 6.0f;
         
         // reward for ball speed change
         float ballSpeed = ball->Speed();
@@ -305,9 +310,10 @@ float Simulation::CalculateReward(const Side side, const Car& car) {
         reward += std::min(abs(deltaSpeed) / 5.0f, 1.0f) * 5.0f;
         
         // reward for hitting towards enemy net
+        b2Vec2 ballVelocity = ball->Velocity();
+        b2Vec2 deltaVelocity = b2Normalize(b2Sub(ballVelocity, previousBallVelocity));
         b2Vec2 ballToGoal = b2Normalize(b2Sub(opponentGoal, ballPos));
-        b2Vec2 ballVelocity = b2Normalize(ball->Velocity());
-        float goalAlignment = std::max(0.0f, b2Dot(ballVelocity, ballToGoal));
+        float goalAlignment = std::max(0.0f, b2Dot(deltaVelocity, ballToGoal));
         reward += goalAlignment * 8.0f; // strong reward for goal-directed hits
         
         // bonus for hitting with front of car
@@ -368,7 +374,7 @@ float Simulation::CalculateReward(const Side side, const Car& car) {
         float distToBall = b2Length(b2Sub(ballPos, car.Position()));
         float maxDist = arenaProps.size.x / 2;
         float distanceMultiplier = 1.0f + (distToBall / maxDist) * 2.0f; // ranges from 1.0x to 3.0x
-        reward -= dangerProgress * 5.0f * distanceMultiplier;
+        reward -= dangerProgress * 10.0f * distanceMultiplier;
     }
 
     return reward;

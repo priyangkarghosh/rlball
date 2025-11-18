@@ -77,6 +77,7 @@ private:
 
     // ball tracking
     float previousBallSpeed;
+    b2Vec2 previousBallVelocity;
     double previousBallContactTime;
     int previousBallContactEntity;
 
