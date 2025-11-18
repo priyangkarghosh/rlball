@@ -302,7 +302,7 @@ float Simulation::CalculateReward(const Side side, const Car& car) {
     if (previousBallContactEntity == car.GetEntityId() && 
         (currentTime - previousBallContactTime) <= step * 1.2f
     ) {
-        reward += 6.0f;
+        reward += 10.0f;
         
         // reward for ball speed change
         float ballSpeed = ball->Speed();
@@ -343,6 +343,8 @@ float Simulation::CalculateReward(const Side side, const Car& car) {
             boostReward -= (car.GetDriveInput() == -1) ? 6.0f : (boostRatio <= 0.20f ? 4.0 : 0.0);
         }
     }
+
+    if (car.Speed() > 6.2f) boostReward += 4.0f;
     reward += boostReward;
     
     // 3 --> start with rewarding velocity towards the ball
@@ -364,7 +366,7 @@ float Simulation::CalculateReward(const Side side, const Car& car) {
     float distBallToGoal = b2Length(b2Sub(opponentGoal, ballPos));
     float prevDistBallToGoal = (side == LEFT) ? previousBallToGoalDistA : previousBallToGoalDistB;
     float ballGoalProgress = prevDistBallToGoal - distBallToGoal;
-    reward += ballGoalProgress * 8.0f;
+    reward += ballGoalProgress * 3.0f;
     
     // 6 --> penalty for ball moving toward own goal (worse if far from ball)
     float distBallToOwnGoal = b2Length(b2Sub(ownGoal, ballPos));
@@ -374,7 +376,7 @@ float Simulation::CalculateReward(const Side side, const Car& car) {
         float distToBall = b2Length(b2Sub(ballPos, car.Position()));
         float maxDist = arenaProps.size.x / 2;
         float distanceMultiplier = 1.0f + (distToBall / maxDist) * 2.0f; // ranges from 1.0x to 3.0x
-        reward -= dangerProgress * 10.0f * distanceMultiplier;
+        reward -= dangerProgress * 6.0f * distanceMultiplier;
     }
 
     return reward;

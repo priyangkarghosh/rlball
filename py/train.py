@@ -28,7 +28,7 @@ model = PPO(
     env, 
     n_epochs=5,
     policy_kwargs=policy_kwargs,
-    learning_rate=linear_schedule(3e-4, 1e-5),
+    learning_rate=linear_schedule(2e-3, 1e-5),
     ent_coef=0.08,
     vf_coef=0.5,
     gamma=gamma,
