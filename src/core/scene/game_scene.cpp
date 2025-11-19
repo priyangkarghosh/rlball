@@ -41,7 +41,7 @@ void GameScene::Load() {
     
     // create the ball
     b2Vec2 ballStartPosition = world->PixelsToMeters(b2Vec2{640.0f, 360.0f});
-    ball = std::make_unique<Ball>(*world, ballStartPosition, world->PixelsToMeters(20.0f));
+    ball = std::make_unique<Ball>(*world, ballStartPosition, world->PixelsToMeters(25.0f));
 }
 
 void GameScene::ResetPositions() {

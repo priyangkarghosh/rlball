@@ -1,8 +1,8 @@
 #include "environment/simulation.hpp"
 #include <algorithm>
 
-static constexpr int TRUNCATION_TIME = 15.0f; // seconds
-static constexpr int MAX_EPISODE_TIME = 150.0f; // seconds
+static constexpr int TRUNCATION_TIME = 2.0f; // seconds
+static constexpr int MAX_EPISODE_TIME = 10.0f; // seconds
 
 // simulaiton environment for the agent
 Simulation::Simulation(
@@ -106,7 +106,7 @@ void Simulation::Reset() {
         return randRange(0, 2 * B2_PI);
     };
 
-    // shuffle zones
+    // // shuffle zones
     std::shuffle(zones.begin(), zones.end(), rng);
 
     // spawn entities
@@ -146,7 +146,62 @@ void Simulation::Reset() {
     //     *world, world->PixelsToMeters(b2Vec2{640, 360}), 
     //     world->PixelsToMeters(25.0f), true
     // );
-    
+
+    // TARGETED ATTACK/DEFENSE
+    {
+        // spawn ball
+        Zone ballZone{
+            .min = world->PixelsToMeters(b2Vec2{560, 250}),
+            .max = world->PixelsToMeters(b2Vec2{560, 450})
+        };
+        b2Vec2 ballPos = randomZonePosition(ballZone);
+        
+        ball = std::make_unique<Ball>(
+            *world, ballPos, 
+            world->PixelsToMeters(25.0f), true
+        );
+        
+        // pick random defender position and rotation
+        static const std::pair<b2Vec2, float> defenderPositions[]{
+            {world->PixelsToMeters(b2Vec2{300, 160}), -45.0f},
+            {world->PixelsToMeters(b2Vec2{300, 160}), 135.0f},
+            {world->PixelsToMeters(b2Vec2{300, 240}), 180.0f},
+            {world->PixelsToMeters(b2Vec2{300, 240}), 0.0f},
+            {world->PixelsToMeters(b2Vec2{205, 360}), -105.0f},
+            {world->PixelsToMeters(b2Vec2{205, 360}), -90.0f},
+            {world->PixelsToMeters(b2Vec2{205, 360}), -75.0f},
+            {world->PixelsToMeters(b2Vec2{300, 480}), 0.0f},
+            {world->PixelsToMeters(b2Vec2{300, 480}), 180.0f},
+            {world->PixelsToMeters(b2Vec2{300, 560}), -45.0f},
+            {world->PixelsToMeters(b2Vec2{300, 560}), 135.0f}
+        };
+        
+        int defenderIdx = (int)randRange(0, 11);
+        auto [defenderPos, defenderRotDeg] = defenderPositions[defenderIdx];
+        
+        agentA = std::make_unique<Car>(
+            *world, carProps, 
+            defenderPos, defenderRotDeg * (B2_PI / 180.0f), true
+        );
+        agentA->SetCurrentBoostRatio(randRange(0.0, 0.5));
+        
+        // spawn attacker facing ball
+        float attackDist = world->PixelsToMeters(randRange(100.0f, 200.0f));
+        float attackAngle = randRange(-30.0f, 30.0f) * (B2_PI / 180.0f);
+        b2Vec2 attackPos{
+            ballPos.x + attackDist * cosf(attackAngle), 
+            ballPos.y + attackDist * sinf(attackAngle)
+        };
+        
+        b2Vec2 toBall = ballPos - attackPos;
+        float attackerRot = atan2f(toBall.y, toBall.x) - 0.5 * B2_PI;
+        agentB = std::make_unique<Car>(
+            *world, carProps, 
+            attackPos, attackerRot, true
+        );
+        agentB->SetCurrentBoostRatio(randRange(0, 1));
+    }
+
     // 0 time step to re-init bodies
     b2World_Step(world->GetWorldId(), 0.0f, 1);
 }
@@ -248,7 +303,7 @@ float Simulation::CalculateReward(const Side side, const Car& car)
         return reward;
     }
     else if (currentTime >= MAX_EPISODE_TIME) {
-        return -125.0f;
+        return -40.0f;
     }
 
 
@@ -356,7 +411,7 @@ float Simulation::CalculateReward(const Side side, const Car& car)
 
     // speed reward
     float speed = car.Speed();
-    float speedReward = (speed / 10.0f) * 5.0f; 
+    float speedReward = (speed / 10.0f) * 3.0f; 
     float normalMax = 4.5f;
     if (speed > normalMax) {
         float bonus = (speed - normalMax) * 3.0f;
@@ -376,7 +431,7 @@ float Simulation::CalculateReward(const Side side, const Car& car)
         if (b2Length(vel) > 0.0001f && b2Length(toBall) > 0.0001f) {
             b2Vec2 velN     = b2Normalize(vel);
             b2Vec2 toBallN  = b2Normalize(toBall);
-            reward += std::max(0.0f, b2Dot(velN, toBallN)) * 3.0f;
+            reward += std::max(0.0f, b2Dot(velN, toBallN)) * 2.0f;
         }
     }
 
@@ -385,7 +440,7 @@ float Simulation::CalculateReward(const Side side, const Car& car)
         float distNow  = b2Length(b2Sub(ballPos, carPos));
         float distPrev = (side == LEFT) ? previousDistToBallA : previousDistToBallB;
         float deltaDist = distPrev - distNow;
-        reward += std::max(0.0f, deltaDist) * 3.0f;
+        reward += std::max(0.0f, deltaDist) * 2.0f;
     }
 
     return reward;

@@ -56,6 +56,7 @@ public:
     inline float CurrentBoost() const { return currentBoost; }
     inline float CurrentBoostRatio() const { return currentBoost / props.maxBoostAmount; }
     inline float CurrentBoostPercentage() const { return this->CurrentBoostRatio() * 100.0f; }
+    inline void SetCurrentBoostRatio(float ratio) { currentBoost = ratio * props.maxBoostAmount; }
     
     inline float GetDriveInput() const { return driveInput; }
     inline float GetSteerInput() const { return steerInput; }
