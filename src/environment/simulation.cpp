@@ -1,8 +1,8 @@
 #include "environment/simulation.hpp"
 #include <algorithm>
 
-static constexpr int TRUNCATION_TIME = 30; // seconds
-static constexpr int MAX_EPISODE_TIME = 30.0f; // seconds
+static constexpr int TRUNCATION_TIME = 15.0f; // seconds
+static constexpr int MAX_EPISODE_TIME = 150.0f; // seconds
 
 // simulaiton environment for the agent
 Simulation::Simulation(
@@ -82,18 +82,6 @@ void Simulation::Reset() {
 
     previousBallContactEntity = -1;
     previousBallContactTime = 0.0;
-    
-    // update shot state
-    shotAttempt.shooter = NONE;
-    shotAttempt.activeShot = false;
-    shotAttempt.possibleShot = false;
-    shotAttempt.shotRewarded = false;
-    shotAttempt.timestamp = 0.0f;
-
-    // update save state
-    saveAttempt.saver = NONE;
-    saveAttempt.activeSave = false;
-    saveAttempt.possibleSave = false;
 
     // helper lambdas
     auto randRange = [&](float min, float max) {
@@ -119,45 +107,45 @@ void Simulation::Reset() {
     };
 
     // shuffle zones
-    // std::shuffle(zones.begin(), zones.end(), rng);
+    std::shuffle(zones.begin(), zones.end(), rng);
 
-    // // spawn entities
-    // agentA = std::make_unique<Car>(
-    //     *world, carProps, 
-    //     randomZonePosition(zones[0]), 
-    //     randomAngle(), true
-    // );
-    
-    // agentB = std::make_unique<Car>(
-    //     *world, carProps, 
-    //     randomZonePosition(zones[1]), 
-    //     randomAngle(), true
-    // );
-    
-    // ball = std::make_unique<Ball>(
-    //     *world, randomZonePosition(zones[2]), 
-    //     world->PixelsToMeters(25.0f), true
-    // );
-    
-    // // apply random impulse to ball
-    // b2Body_ApplyLinearImpulseToCenter(ball->GetBodyId(), randomVelocity(), true);
-
+    // spawn entities
     agentA = std::make_unique<Car>(
         *world, carProps, 
-        world->PixelsToMeters(b2Vec2{240, 360}), 
-        -90, true
+        randomZonePosition(zones[0]), 
+        randomAngle(), true
     );
     
     agentB = std::make_unique<Car>(
         *world, carProps, 
-        world->PixelsToMeters(b2Vec2{840, 360}), 
-        90, true
+        randomZonePosition(zones[1]), 
+        randomAngle(), true
     );
     
     ball = std::make_unique<Ball>(
-        *world, world->PixelsToMeters(b2Vec2{640, 360}), 
+        *world, randomZonePosition(zones[2]), 
         world->PixelsToMeters(25.0f), true
     );
+    
+    // apply random impulse to ball
+    b2Body_ApplyLinearImpulseToCenter(ball->GetBodyId(), randomVelocity(), true);
+
+    // agentA = std::make_unique<Car>(
+    //     *world, carProps, 
+    //     world->PixelsToMeters(b2Vec2{240, 360}), 
+    //     -90, true
+    // );
+    
+    // agentB = std::make_unique<Car>(
+    //     *world, carProps, 
+    //     world->PixelsToMeters(b2Vec2{840, 360}), 
+    //     90, true
+    // );
+    
+    // ball = std::make_unique<Ball>(
+    //     *world, world->PixelsToMeters(b2Vec2{640, 360}), 
+    //     world->PixelsToMeters(25.0f), true
+    // );
     
     // 0 time step to re-init bodies
     b2World_Step(world->GetWorldId(), 0.0f, 1);
@@ -179,37 +167,10 @@ std::optional<Packets::Step> Simulation::Step(const AgentAction& a, const AgentA
 
     // update some stats
     const b2Vec2 ballPos = ball->Position();
-
-    // goal positions
-    float leftGoalX = arenaProps.position.x - arenaProps.size.x / 2;
-    float rightGoalX = arenaProps.position.x + arenaProps.size.x / 2;
-    float goalYMin = arenaProps.position.y - arenaProps.goalWidth / 2;
-    float goalYMax = arenaProps.position.y + arenaProps.goalWidth / 2;
-
-    // Clamp ball Y position to goal width to find closest point on goal line
-    float clampedY = std::clamp(ballPos.y, goalYMin, goalYMax);
-
-    // Agent A distances
     previousDistToBallA = b2Length(b2Sub(agentA->Position(), ballPos));
-
-    // For LEFT side agent (agentA attacks right goal, defends left goal)
-    b2Vec2 closestPointRightGoal = {rightGoalX, clampedY};
-    b2Vec2 closestPointLeftGoal = {leftGoalX, clampedY};
-    previousBallToGoalDistA = b2Length(b2Sub(ballPos, closestPointRightGoal));
-    previousBallToOwnGoalDistA = b2Length(b2Sub(ballPos, closestPointLeftGoal));
-
-    // Agent B distances
     previousDistToBallB = b2Length(b2Sub(agentB->Position(), ballPos));
-
-    // For RIGHT side agent (agentB attacks left goal, defends right goal)
-    previousBallToGoalDistB = b2Length(b2Sub(ballPos, closestPointLeftGoal));
-    previousBallToOwnGoalDistB = b2Length(b2Sub(ballPos, closestPointRightGoal));
-
-    previousBallSpeed = ball->Speed();
-    previousBallVelocity = ball->Velocity();
-
-    shotOnLeftGoal = IsShotOnGoal(RIGHT);
-    shotOnRightGoal = IsShotOnGoal(LEFT);
+    previousShotOnGoalLeft = IsShotOnGoal(RIGHT);
+    previousShotOnGoalRight = IsShotOnGoal(LEFT);
 
     // update agent inputs
     ApplyInput(a, *agentA);
@@ -224,9 +185,6 @@ std::optional<Packets::Step> Simulation::Step(const AgentAction& a, const AgentA
 
     // update current time
     currentTime += step;
-
-    // update shot state
-    UpdateShotState();
 
     // scoring
     scorer = NONE;
@@ -257,130 +215,182 @@ std::optional<Packets::Step> Simulation::Step(const AgentAction& a, const AgentA
     return stepPacket;
 }
 
-float Simulation::CalculateReward(const Side side, const Car& car) { 
+float Simulation::CalculateReward(const Side side, const Car& car) 
+{ 
     float reward = 0.0f;
-    
-    // SPARSE --> goal scoring
-    if (scorer != NONE) {
+
+    // ------------------------------------------------------------
+    // 1. SPARSE GOAL REWARDS
+    // ------------------------------------------------------------
+    if (scorer != NONE) 
+    {
         if (scorer == side) {
             reward = 200.0f;
-            if (ball->Speed() > carProps.maxSpeed * 1.2f) reward += 20.0f;
-        } else {
-            reward -= previousBallContactEntity == car.GetEntityId() ? 300 : 200;
+
+            // bonus for scoring fast
+            if (ball->Speed() > carProps.maxSpeed * 1.2f)
+                reward += 20.0f;
+        } 
+        else {
+            // larger penalty if YOU touched it last
+            reward -= (previousBallContactEntity == car.GetEntityId()) ? 300.0f : 200.0f;
+
+            // penalty based on distance from ball
             float distToBall = b2Length(b2Sub(ball->Position(), car.Position()));
-            float maxDist = arenaProps.size.x / 2;
-            float distancePenalty = (distToBall / maxDist) * 20.0f;
-            reward -= distancePenalty;
-            if (ball->Speed() < carProps.maxSpeed * 0.4f) reward -= 10.0f;
+            float maxDist = arenaProps.size.x * 0.5f;
+            reward -= (distToBall / maxDist) * 40.0f;
+
+            // penalty for weak goal conceded
+            if (ball->Speed() < carProps.maxSpeed * 0.4f)
+                reward -= 10.0f;
         }
+
         return reward;
     }
-
     else if (currentTime >= MAX_EPISODE_TIME) {
-        reward = -125.0f;
+        return -125.0f;
     }
-    
-    // DENSE REWARDS
+
+
+    // ------------------------------------------------------------
+    // 2. PRECOMPUTED VALUES
+    // ------------------------------------------------------------
     static const int DECAY_CONSTANT = 10000000;
-    float decayFactor = std::exp(-iteration / DECAY_CONSTANT);
+    float decayFactor  = std::exp(-iteration / DECAY_CONSTANT);
     float growthFactor = 1.0f - decayFactor;
-    
-    // Goal line definitions
-    float leftGoalX = arenaProps.position.x - arenaProps.size.x / 2;
-    float rightGoalX = arenaProps.position.x + arenaProps.size.x / 2;
-    float goalYMin = arenaProps.position.y - arenaProps.goalWidth / 2;
-    float goalYMax = arenaProps.position.y + arenaProps.goalWidth / 2;
-    
+
     b2Vec2 ballPos = ball->Position();
+    b2Vec2 carPos  = car.Position();
+
+    // clamp ball Y to goal width
+    float leftGoalX  = arenaProps.position.x - arenaProps.size.x * 0.5f;
+    float rightGoalX = arenaProps.position.x + arenaProps.size.x * 0.5f;
+    float goalYMin   = arenaProps.position.y - arenaProps.goalWidth * 0.5f;
+    float goalYMax   = arenaProps.position.y + arenaProps.goalWidth * 0.5f;
+
     float clampedY = std::clamp(ballPos.y, goalYMin, goalYMax);
-    
-    // Closest points on goal lines
-    b2Vec2 opponentGoal = {side == LEFT ? rightGoalX : leftGoalX, clampedY};
-    b2Vec2 ownGoal = {side == LEFT ? leftGoalX : rightGoalX, clampedY};
-    
-    // 1 --> ball touch
-    if (previousBallContactEntity == car.GetEntityId() && 
-        (currentTime - previousBallContactTime) <= step * 1.2f
-    ) {
+
+    b2Vec2 opponentGoal = {
+        (side == LEFT) ? rightGoalX : leftGoalX,
+        clampedY
+    };
+
+    b2Vec2 ownGoal = {
+        (side == LEFT) ? leftGoalX : rightGoalX,
+        clampedY
+    };
+
+
+    // ------------------------------------------------------------
+    // 3. BALL TOUCH REWARDS
+    // ------------------------------------------------------------
+    bool justTouchedBall =
+        previousBallContactEntity == car.GetEntityId() &&
+        (currentTime - previousBallContactTime) <= step * 1.2f;
+
+    if (justTouchedBall) {
         reward += 10.0f;
-        
-        // reward for ball speed change
-        float ballSpeed = ball->Speed();
-        float deltaSpeed = ballSpeed - previousBallSpeed;
-        reward += std::min(abs(deltaSpeed) / 5.0f, 1.0f) * 5.0f;
-        
-        // reward for hitting towards enemy net
+
+        // (a) speed change reward
+        float deltaSpeed = ball->Speed() - previousBallSpeed;
+        reward += std::min(std::fabs(deltaSpeed) / 5.0f, 1.0f) * 5.0f;
+
+        // (b) hit direction toward opponent goal
         b2Vec2 ballVelocity = ball->Velocity();
-        b2Vec2 deltaVelocity = b2Normalize(b2Sub(ballVelocity, previousBallVelocity));
-        b2Vec2 ballToGoal = b2Normalize(b2Sub(opponentGoal, ballPos));
-        float goalAlignment = std::max(0.0f, b2Dot(deltaVelocity, ballToGoal));
-        reward += goalAlignment * 8.0f; // strong reward for goal-directed hits
-        
-        // bonus for hitting with front of car
-        b2Vec2 carToBall = b2Normalize(b2Sub(ballPos, car.Position()));
-        b2Vec2 frontDirection = b2Body_GetWorldVector(car.GetBodyId(), {0, 1});
-        float frontAlignment = std::max(0.0f, b2Dot(frontDirection, carToBall));
-        reward += frontAlignment * 1.5f;
-    }
-    
-    // 2 --> boosting
-    float boostRatio = car.CurrentBoostRatio();
-    float boostReward = 0.0f;
-    if (boostRatio <= 0.05f) boostReward -= 3.0f;
-    else boostReward += sqrt(boostRatio) * 7.0f;
-    
-    if (car.GetBoostInput()) {
-        if (boostRatio <= 0.1f) boostReward -= 4.0f;
-        else if (boostRatio <= 0.2f) boostReward -= 2.0f;
-        
-        b2Vec2 carToBall = b2Normalize(b2Sub(ballPos, car.Position()));
-        b2Vec2 frontDirection = b2Body_GetWorldVector(car.GetBodyId(), {0, 1});
-        float frontAlignment = std::max(0.0f, b2Dot(frontDirection, carToBall));
-        
-        if (frontAlignment > 0.7f && car.GetDriveInput() == 1) {
-            boostReward += car.IsBoosting() ? 3.0f : 1.0f;
-        } else {
-            boostReward -= (car.GetDriveInput() == -1) ? 6.0f : (boostRatio <= 0.20f ? 4.0 : 0.0);
+        b2Vec2 velDelta     = b2Sub(ballVelocity, previousBallVelocity);
+
+        if (b2Length(velDelta) > 0.0001f) {
+            b2Vec2 deltaNorm = b2Normalize(velDelta);
+            b2Vec2 toGoal    = b2Normalize(b2Sub(opponentGoal, ballPos));
+            reward += std::max(0.0f, b2Dot(deltaNorm, toGoal)) * 1.5f;
+        }
+
+        // (c) shots on goal events
+        Side opponentSide = (side == LEFT) ? RIGHT : LEFT;
+
+        bool prevDefending = (side == LEFT) ? previousShotOnGoalLeft  : previousShotOnGoalRight;
+        bool prevAttacking = (side == LEFT) ? previousShotOnGoalRight : previousShotOnGoalLeft;
+
+        bool currentAttack = this->IsShotOnGoal(side);
+        bool currentDefend = this->IsShotOnGoal(opponentSide);
+
+        if (!prevAttacking && currentAttack) reward += 45.0f;
+        if (prevDefending && !currentDefend) reward += 60.0f;
+
+        // (d) bonus for hitting with front of car
+        b2Vec2 toBall = b2Sub(ballPos, carPos);
+        if (b2Length(toBall) > 0.0001f) {
+            b2Vec2 carToBallNorm = b2Normalize(toBall);
+            b2Vec2 frontDir      = b2Body_GetWorldVector(car.GetBodyId(), {0,1});
+            reward += std::max(0.0f, b2Dot(frontDir, carToBallNorm)) * 1.5f;
         }
     }
 
-    if (car.Speed() > 6.2f) boostReward += 4.0f;
+
+    // ------------------------------------------------------------
+    // 4. BOOST/SPEED REWARDS
+    // ------------------------------------------------------------
+    float boostRatio  = car.CurrentBoostRatio();
+    float boostReward = 0.0f;
+
+    // general boost level reward/penalty
+    if (boostRatio <= 0.05f) boostReward -= 3.0f;
+    else boostReward += std::sqrt(boostRatio) * 7.0f;
+
+    // if boosting this frame
+    if (car.GetBoostInput()) {
+        if (boostRatio <= 0.10f) boostReward -= 4.0f;
+        else if (boostRatio <= 0.20f) boostReward -= 2.0f;
+
+        // reward for boosting towards the ball
+        b2Vec2 toBall = b2Sub(ballPos, carPos);
+        if (b2Length(toBall) > 0.0001f) {
+            b2Vec2 dirToBall = b2Normalize(toBall);
+            b2Vec2 frontDir  = b2Body_GetWorldVector(car.GetBodyId(), {0,1});
+            float frontAlignment = std::max(0.0f, b2Dot(frontDir, dirToBall));
+            if (frontAlignment > 0.7f && car.GetDriveInput() == 1) boostReward += car.IsBoosting() ? 3.0f : 1.0f;
+            else boostReward -= (car.GetDriveInput() == -1) ? 6.0f : (boostRatio <= 0.20f ? 4.0f : 0.0f);
+        }
+    }
     reward += boostReward;
-    
-    // 3 --> start with rewarding velocity towards the ball
-    //       slowly decay as they learn
-    b2Vec2 carToBall = b2Normalize(b2Sub(ball->Position(), car.Position()));
-    b2Vec2 carVelocity = b2Normalize(car.Velocity());
-    float velocityAlignment = std::max(0.0f, b2Dot(carVelocity, carToBall));
-    float velocityReward = velocityAlignment * 3.0f;
-    reward += velocityReward;// * (1 + decayFactor);
 
-    // 4 --> start with rewarding being close to the ball
-    //       slowly decay as they learn
-    float distToBall = b2Length(b2Sub(ball->Position(), car.Position()));
-    float deltaDist = ((side == LEFT) ? previousDistToBallA : previousDistToBallB) - distToBall;
-    float proximityReward = std::max(0.0f, deltaDist) * 3.0f;
-    reward += proximityReward;// * (1 + decayFactor);
+    // speed reward
+    float speed = car.Speed();
+    float speedReward = (speed / 10.0f) * 5.0f; 
+    float normalMax = 4.5f;
+    if (speed > normalMax) {
+        float bonus = (speed - normalMax) * 3.0f;
+        speedReward += bonus;
+    }
+    reward += speedReward;
 
-    // 5 --> reward ball movement toward enemy goal
-    float distBallToGoal = b2Length(b2Sub(opponentGoal, ballPos));
-    float prevDistBallToGoal = (side == LEFT) ? previousBallToGoalDistA : previousBallToGoalDistB;
-    float ballGoalProgress = prevDistBallToGoal - distBallToGoal;
-    reward += ballGoalProgress * 3.0f;
-    
-    // 6 --> penalty for ball moving toward own goal (worse if far from ball)
-    float distBallToOwnGoal = b2Length(b2Sub(ownGoal, ballPos));
-    float prevDistBallToOwnGoal = (side == LEFT) ? previousBallToOwnGoalDistA : previousBallToOwnGoalDistB;
-    float dangerProgress = prevDistBallToOwnGoal - distBallToOwnGoal;
-    if (dangerProgress > 0) {
-        float distToBall = b2Length(b2Sub(ballPos, car.Position()));
-        float maxDist = arenaProps.size.x / 2;
-        float distanceMultiplier = 1.0f + (distToBall / maxDist) * 2.0f; // ranges from 1.0x to 3.0x
-        reward -= dangerProgress * 6.0f * distanceMultiplier;
+    // ------------------------------------------------------------
+    // 5. ALIGNMENT / PROXIMITY REWARDS
+    // ------------------------------------------------------------
+
+    // (a) velocity toward ball
+    {
+        b2Vec2 vel = car.Velocity();
+        b2Vec2 toBall = b2Sub(ballPos, carPos);
+
+        if (b2Length(vel) > 0.0001f && b2Length(toBall) > 0.0001f) {
+            b2Vec2 velN     = b2Normalize(vel);
+            b2Vec2 toBallN  = b2Normalize(toBall);
+            reward += std::max(0.0f, b2Dot(velN, toBallN)) * 3.0f;
+        }
+    }
+
+    // (b) getting closer to ball
+    {
+        float distNow  = b2Length(b2Sub(ballPos, carPos));
+        float distPrev = (side == LEFT) ? previousDistToBallA : previousDistToBallB;
+        float deltaDist = distPrev - distNow;
+        reward += std::max(0.0f, deltaDist) * 3.0f;
     }
 
     return reward;
 }
+
 
 AgentObservation Simulation::GetObservation(const Side side, const Car& self, const Car& opp) const {
     AgentObservation obs{};
@@ -490,45 +500,9 @@ bool Simulation::PreSolveCallback(b2ShapeId shapeIdA, b2ShapeId shapeIdB, b2Mani
         int contactId = (idA == ballId) ? idB : idA;
         sim->previousBallContactEntity = contactId;
         sim->previousBallContactTime = sim->currentTime;
-        
-        Side contacter = contactId == agentAId ? LEFT : RIGHT;
-        Side opponent = contacter == LEFT ? RIGHT : LEFT;
-
-        // update shot state
-        if (!sim->shotAttempt.activeShot || sim->shotAttempt.shooter == contacter) {
-            sim->shotAttempt.possibleShot = true;
-            sim->shotAttempt.shooter = contacter;
-        }
-
-        // update save state
-        // -> check if its currently on goal for the opponent
-        // -> if it is, mark it as a potential save
-        if (opponent == LEFT && sim->shotOnRightGoal || 
-            opponent == RIGHT && sim->shotOnLeftGoal) {
-            sim->saveAttempt.possibleSave = true;
-            sim->saveAttempt.saver = contacter;
-        }
     }
     
     return true;
-}
-
-void Simulation::UpdateShotState() {
-    shotAttempt.activeShot = IsShotOnGoal(shotAttempt.shooter);
-    if (shotAttempt.possibleShot && shotAttempt.activeShot) {
-        shotAttempt.timestamp = currentTime;
-        shotAttempt.shotRewarded = false;
-    }
-
-    shotAttempt.possibleShot = false;
-}
-
-void Simulation::UpdateSaveState() {
-    if (!saveAttempt.possibleSave) return;
-
-    Side opponent = saveAttempt.saver == LEFT ? RIGHT : LEFT;
-    if (!IsShotOnGoal(opponent)) saveAttempt.activeSave = true;
-    saveAttempt.possibleSave = false;
 }
 
 bool Simulation::IsShotOnGoal(Side shooter) {

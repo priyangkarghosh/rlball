@@ -24,22 +24,6 @@ struct Zone {
     b2Vec2 max;
 };
 
-struct ShotState {
-    Side shooter;
-    bool possibleShot;
-
-    bool activeShot;
-    float timestamp;
-
-    bool shotRewarded;
-};
-
-struct SaveState {
-    Side saver;
-    bool possibleSave;
-    bool activeSave;
-};
-
 class Simulation {
 private:
     // current sim iteration
@@ -71,8 +55,6 @@ private:
 
     // state variables
     Side scorer;
-    ShotState shotAttempt;
-    SaveState saveAttempt;
     double currentTime;
 
     // ball tracking
@@ -81,17 +63,11 @@ private:
     double previousBallContactTime;
     int previousBallContactEntity;
 
-    bool shotOnLeftGoal;
-    bool shotOnRightGoal;
-
     // agent tracking
     float previousDistToBallA;
-    float previousBallToGoalDistA;
-    float previousBallToOwnGoalDistA;
-
     float previousDistToBallB;
-    float previousBallToGoalDistB;
-    float previousBallToOwnGoalDistB;
+    bool previousShotOnGoalLeft;
+    bool previousShotOnGoalRight;
 
     // 
     void ApplyInput(const AgentAction& input, Car& car) {
@@ -104,7 +80,7 @@ private:
     float CalculateReward(const Side side, const Car& car);
     AgentObservation GetObservation(const Side side, const Car& self, const Car& opp) const;
 
-    void UpdateSaveState(); void UpdateShotState(); bool IsShotOnGoal(Side shooter);
+    bool IsShotOnGoal(Side shooter);
     static bool PreSolveCallback(b2ShapeId shapeIdA, b2ShapeId shapeIdB, b2Manifold* manifold, void* context);
     
 public:
