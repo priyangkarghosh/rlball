@@ -27,13 +27,13 @@ env = VecMonitor(env)
 model = PPO.load(model_path, env=env, device='cpu')
 
 # reapply learning rate schedule
-# model.learning_rate = linear_schedule(5e-3, 1e-5)
-# model.ent_coef = 0.01
+model.learning_rate = linear_schedule(1e-3, 1e-5)
+model.ent_coef = 0.05
 
 # === add checkpointing ===
 checkpoint_callback = CheckpointCallback(
     save_freq=5_000_000,
-    save_path="./checkpoints_c4/",
+    save_path="./checkpoints_c5/",
     name_prefix="rlsoc",
     save_replay_buffer=True,
     save_vecnormalize=True,
@@ -41,7 +41,7 @@ checkpoint_callback = CheckpointCallback(
 
 # === continue training ===
 model.learn(
-    total_timesteps=150_000_000,
+    total_timesteps=100_000_000,
     log_interval=10,
     progress_bar=True,
     reset_num_timesteps=False,
