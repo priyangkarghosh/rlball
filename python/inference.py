@@ -1,7 +1,7 @@
 import socket, json, numpy as np
 from stable_baselines3 import PPO
 
-model = PPO.load("soccer_agent.zip")
+model = PPO.load("rlsoc_510001664_steps")
 print("Loaded trained PPO model")
 
 HOST, PORT = "127.0.0.1", 6000

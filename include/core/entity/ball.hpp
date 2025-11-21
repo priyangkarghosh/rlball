@@ -1,6 +1,8 @@
 #pragma once
 #include "box2d/box2d.h"
+#ifndef HEADLESS_BUILD
 #include "raylib/raylib.h"
+#endif
 #include "core/physics/world.hpp"
 #include "core/vfx/render_style.hpp"
 

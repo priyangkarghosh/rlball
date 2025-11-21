@@ -236,8 +236,8 @@ int Agent::EncodeAction(const Action& a) const {
 }
 
 void Agent::ApplyAction(const Action& action) {
-    car.SetDriving(action.drive);
-    car.SetSteering(action.steer);
+    car.SetDriving(action.drive * 0.12f);
+    car.SetSteering(action.steer * 0.08f);
     car.SetBoost(action.boost);
 }
 
