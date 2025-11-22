@@ -450,10 +450,26 @@ float Simulation::CalculateReward(const Side side, const Car& car)
 AgentObservation Simulation::GetObservation(const Side side, const Car& self, const Car& opp) const {
     AgentObservation obs{};
 
-    // self
-    obs.SELF_side = side;
-
+    // determine goal positions
     b2Vec2 SELF_pos = self.Position();
+    b2Vec2 ownGoal = -SELF_pos; // make it so its relative to own position
+    b2Vec2 targetGoal = -SELF_pos;
+    if (side == LEFT) {
+        ownGoal += b2Vec2{arenaProps.position.x - arenaProps.size.x / 2, arenaProps.position.y};
+        targetGoal += b2Vec2{arenaProps.position.x + arenaProps.size.x / 2, arenaProps.position.y};
+    } 
+    
+    else {
+        ownGoal += b2Vec2{arenaProps.position.x + arenaProps.size.x / 2, arenaProps.position.y};
+        targetGoal += b2Vec2{arenaProps.position.x - arenaProps.size.x / 2, arenaProps.position.y};
+    }
+
+    obs.SELF_side = side;
+    obs.SELF_ownGoalX = ownGoal.x;
+    obs.SELF_ownGoalY = ownGoal.y;
+    obs.SELF_targetGoalX = targetGoal.x;
+    obs.SELF_targetGoalY = targetGoal.y;
+
     obs.SELF_posX = SELF_pos.x;
     obs.SELF_posY = SELF_pos.y;
 

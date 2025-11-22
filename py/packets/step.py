@@ -8,6 +8,11 @@ class AgentObservation(ctypes.Structure):
     _fields_ = [
         # SELF
         ("SELF_side", ctypes.c_int),
+        ("SELF_ownGoalX", ctypes.c_float),
+        ("SELF_ownGoalY", ctypes.c_float),
+        ("SELF_targetGoalX", ctypes.c_float),
+        ("SELF_targetGoalY", ctypes.c_float),
+
         ("SELF_posX", ctypes.c_float),
         ("SELF_posY", ctypes.c_float),
         ("SELF_velX", ctypes.c_float),

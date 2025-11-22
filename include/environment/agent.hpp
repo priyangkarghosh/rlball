@@ -4,6 +4,11 @@
 struct AgentObservation {
     // self
     int SELF_side;
+    float SELF_ownGoalX;
+    float SELF_ownGoalY;
+    float SELF_targetGoalX;
+    float SELF_targetGoalY;
+
     float SELF_posX;
     float SELF_posY;
     float SELF_velX;

@@ -13,7 +13,7 @@ MODEL_PATH = "./rlsoc.zip"
 VN_PATH = "./vec_normalize.pkl"
 
 # create dummy env for inference
-OBS_SIZE = 21 # len(AgentObservation._fields)
+OBS_SIZE = 25 # len(AgentObservation._fields)
 ACT_SIZE = 18 # 3 * 3 * 2
 class DummyEnv(gym.Env):
     def __init__(self):

@@ -87,13 +87,20 @@ AgentAction Agent::GetAction(std::vector<float> obs) {
     return action;
 }
 
-std::vector<float> Agent::GetObservationVector(Car& player, Ball& ball) {
+std::vector<float> Agent::GetObservationVector(ArenaProperties& arenaProps, Car& player, Ball& ball) {
     AgentObservation obs{};
 
     // self
-    obs.SELF_side = 0; // hard code to right side
+    obs.SELF_side = 1; // hard code to right side
 
     b2Vec2 SELF_pos = car.Position();
+    b2Vec2 ownGoal = b2Vec2{arenaProps.position.x + arenaProps.size.x / 2, arenaProps.position.y} - SELF_pos;
+    b2Vec2 targetGoal = b2Vec2{arenaProps.position.x - arenaProps.size.x / 2, arenaProps.position.y} - SELF_pos;
+    obs.SELF_ownGoalX = ownGoal.x;
+    obs.SELF_ownGoalY = ownGoal.x;
+    obs.SELF_targetGoalX = targetGoal.x;
+    obs.SELF_targetGoalY = targetGoal.x;
+
     obs.SELF_posX = SELF_pos.x;
     obs.SELF_posY = SELF_pos.y;
 
@@ -130,6 +137,10 @@ std::vector<float> Agent::GetObservationVector(Car& player, Ball& ball) {
 
     return {
         (float)obs.SELF_side,
+        obs.SELF_ownGoalX,
+        obs.SELF_ownGoalY,
+        obs.SELF_targetGoalX,
+        obs.SELF_targetGoalY,
         obs.SELF_posX,
         obs.SELF_posY,
         obs.SELF_velX,
@@ -153,9 +164,9 @@ std::vector<float> Agent::GetObservationVector(Car& player, Ball& ball) {
     };
 }
 
-void Agent::Update(Car& player, Ball& ball) {
+void Agent::Update(ArenaProperties& arenaProps, Car& player, Ball& ball) {
     // get action
-    auto action = GetAction(GetObservationVector(player, ball));
+    auto action = GetAction(GetObservationVector(arenaProps, player, ball));
 
 	// apply action
 	car.SetDriving(action.driveInput);

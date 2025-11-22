@@ -1,6 +1,7 @@
 #pragma once
 #include "core/entity/car.hpp"
 #include "core/entity/ball.hpp"
+#include "core/physics/arena.hpp"
 #include "environment/agent.hpp"
 #include "python/Python.h"
 #include <memory>
@@ -16,11 +17,11 @@ private:
 
     bool InitInference();
     AgentAction GetAction(std::vector<float> obs);
-    std::vector<float> GetObservationVector(Car& player, Ball& ball);
+    std::vector<float> GetObservationVector(ArenaProperties& arenaProps, Car& player, Ball& ball);
 
 public:
     Agent(Car& car);
     ~Agent();
 
-    void Update(Car& player, Ball& ball);
+    void Update(ArenaProperties& arenaProps, Car& player, Ball& ball);
 };
