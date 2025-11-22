@@ -224,7 +224,6 @@ void GameScene::DrawUI() {
     DrawRectangle(0, 0, screenWidth, 60, Fade(BLACK, 0.4f));
 
     // draw timer in the center
-    DrawText(timeText, centerX - MeasureText(timeText, timerFontSize) / 2, 20, timerFontSize, RAYWHITE);
     DrawTextEx(SettingsScene::getGameFont(), timeText, (Vector2){(float)(centerX - MeasureText(timeText, timerFontSize) / 2) + 5, 20.0f}, SettingsScene::getGameFontSize() * timerFontSize, 4, RAYWHITE);
 
     if (!pause) {

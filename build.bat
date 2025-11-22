@@ -3,8 +3,8 @@ setlocal enabledelayedexpansion
 title ELEC377 Project Build
 
 set INFERENCE_SCRIPT_PATH=.\py\eval.py
-set MODEL_PATH=.\rlsoc.zip
-set VECNORM_PATH=.\vec_normalize.pkl
+set MODEL_PATH=.\model\rlsoc.zip
+set VECNORM_PATH=.\model\vec_normalize.pkl
 
 echo ====================================
 echo Building...

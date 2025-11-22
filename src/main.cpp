@@ -95,7 +95,7 @@ static bool RunGame() {
         return 1;
     }
 
-    // add current directory to Python path
+    // add current directory to python path
     PyRun_SimpleString("import sys");
     PyRun_SimpleString("sys.path.append('.')");
 
