@@ -253,3 +253,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# make sure to keep everything in lib
+!lib/**
