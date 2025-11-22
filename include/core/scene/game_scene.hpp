@@ -9,6 +9,7 @@
 #include "core/agent/agent.hpp"
 #include "core/vfx/render_style.hpp"
 #include <memory>
+#include <python/Python.h>
 
 class GameScene : public Scene {
 private:

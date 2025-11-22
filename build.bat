@@ -1,7 +1,6 @@
 @echo off
 setlocal enabledelayedexpansion
 title ELEC377 Project Build
-
 echo ====================================
 echo Building...
 echo ====================================
@@ -30,23 +29,19 @@ for /R src %%f in (*.cpp) do (
     set /a FILE_COUNT+=1
     echo   Found: %%~nxf
 )
-
 if !FILE_COUNT! == 0 (
     echo ERROR: No .cpp files found in src directory!
     pause
     exit /b 1
 )
-
 echo Found !FILE_COUNT! source files.
 echo.
 
 REM --- Compile all files ---
 echo Compiling...
-echo Command: g++ !SRC_FILES! -std=c++17 -g -Isrc -Iinclude -Iinclude/raylib -Iinclude/box2d -Llib -o build\game.exe -lraylib -lbox2d -lopengl32 -lgdi32 -lwinmm -lws2_32
+echo Command: g++ !SRC_FILES! -std=c++17 -g -Isrc -Iinclude -Iinclude/raylib -Iinclude/box2d -Iinclude/python -Llib\python -o build\game.exe -lraylib -lbox2d -lpython313 -lopengl32 -lgdi32 -lwinmm -lws2_32
 echo.
-
-g++ !SRC_FILES! -std=c++17 -g -Isrc -Iinclude -Iinclude/raylib -Iinclude/box2d -Llib -o build\game.exe -lraylib -lbox2d -lopengl32 -lgdi32 -lwinmm -lws2_32
-
+g++ !SRC_FILES! -std=c++17 -g -Isrc -Iinclude -Iinclude/raylib -Iinclude/box2d -Iinclude/python -Llib\raylib -Llib\box2d -Llib\python -o build\game.exe -lraylib -lbox2d -lpython313 -lopengl32 -lgdi32 -lwinmm -lws2_32
 if errorlevel 1 (
     echo.
     echo ====================================
@@ -55,24 +50,31 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
-
 echo Compilation successful!
 echo.
 
 REM --- Copy required DLLs ---
 echo Copying required libraries...
-if exist lib\libraylib.dll (
-    copy /Y lib\libraylib.dll build\ >nul
+if exist lib\raylib\libraylib.dll (
+    copy /Y lib\raylib\libraylib.dll build\ >nul
     echo   Copied: libraylib.dll
 ) else (
-    echo WARNING: lib\libraylib.dll not found!
+    echo WARNING: lib\raylib\libraylib.dll not found!
 )
-
-if exist lib\libbox2d.dll (
-    copy /Y lib\libbox2d.dll build\ >nul
+if exist lib\box2d\libbox2d.dll (
+    copy /Y lib\box2d\libbox2d.dll build\ >nul
     echo   Copied: libbox2d.dll
 ) else (
-    echo WARNING: lib\libbox2d.dll not found!
+    echo WARNING: lib\box2d\libbox2d.dll not found!
+)
+
+REM --- Copy Python embeddable package ---
+echo Copying Python runtime...
+if exist lib\python (
+    xcopy /Y /E /I lib\python build\python >nul
+    echo   Copied: Python embeddable package
+) else (
+    echo WARNING: lib\python directory not found!
 )
 
 REM --- Calculate build time ---
@@ -87,7 +89,6 @@ if "%1"=="--no-run" (
     pause
     exit /b 0
 )
-
 if "%1"=="--run-only" (
     if exist build\game.exe (
         echo Running existing game...
@@ -129,7 +130,6 @@ echo RUNNING GAME
 echo ====================================
 echo.
 build\game.exe
-
 echo.
 echo ====================================
 echo GAME CLOSED
