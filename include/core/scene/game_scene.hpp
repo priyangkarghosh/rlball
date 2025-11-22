@@ -48,8 +48,6 @@ public:
     GameScene() {};
     ~GameScene() {};
 
-    bool headlessMode = false;
-
     void Load() override;
     void Unload() override {};
     void Update(float deltaTime);
