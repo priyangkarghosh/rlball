@@ -57,23 +57,21 @@ constexpr int TARGET_FIXED_FRAMERATE = 30;
 constexpr float FIXED_DELTA_TIME = 1.0f / static_cast<float>(TARGET_FIXED_FRAMERATE);
 
 // ----------------------------------------
-static void RunGame();
-static void RunVisualTrainingServer();
-static void RunTrainingServer();
+static bool RunGame();
+static bool RunVisualTrainingServer();
+static bool RunTrainingServer();
 
 // ----------------------------------------
 int main(int argc, char** argv) {
     if (argc > 1) {
         if (std::string(argv[1]) == "--vtrain") {
             std::cout << "[INFO] Running in visual training mode." << std::endl;
-            RunVisualTrainingServer();
-            return 0;
+            return RunVisualTrainingServer();
         }
 
         else if (std::string(argv[1]) == "--train") {
             std::cout << "[INFO] Running in training mode." << std::endl;
-            RunTrainingServer();
-            return 0;
+            return RunTrainingServer();
         }
 
         else {
@@ -83,11 +81,49 @@ int main(int argc, char** argv) {
     }
     
     std::cout << "[INFO] Running in interactive game mode." << std::endl;
-    RunGame();
-    return 0;
+    return RunGame();
 }
 
-static void RunGame() {
+static bool RunGame() {
+    Py_Initialize();
+    if (!Py_IsInitialized()) {
+        std::cerr << "Failed to initialize Python!" << std::endl;
+        return 1;
+    }
+
+    // add current directory to Python path
+    PyRun_SimpleString("import sys");
+    PyRun_SimpleString("sys.path.append('.')");
+
+    // load the inference module
+    std::cout << "Loading inference module..." << std::endl;
+    PyObject* pEvalModule = PyImport_ImportModule("eval");
+    if (pEvalModule == nullptr) {
+        PyErr_Print();
+        std::cerr << "Failed to load eval.py!" << std::endl;
+        std::cerr << "Make sure eval.py, rlsoc.zip, and vec_normalize.pkl are in the build directory." << std::endl;
+        Py_Finalize();
+        return 1;
+    }
+
+    std::cout << "Inference module loaded successfully!" << std::endl;
+
+    // verify the run_inference function exists
+    PyObject* pInferenceFunc = PyObject_GetAttrString(pEvalModule, "run_inference");
+    if (pInferenceFunc == nullptr || !PyCallable_Check(pInferenceFunc)) {
+        PyErr_Print();
+        std::cerr << "run_inference function not found in eval.py!" << std::endl;
+        Py_XDECREF(pInferenceFunc);
+        Py_DECREF(pEvalModule);
+        Py_Finalize();
+        return 1;
+    }
+    std::cout << "Inference function ready!" << std::endl;
+
+    // clean up references
+    Py_DECREF(pInferenceFunc);
+    Py_DECREF(pEvalModule);
+
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, WINDOW_TITLE);
     InitAudioDevice();
     SetTargetFPS(TARGET_FRAMERATE);
@@ -124,18 +160,21 @@ static void RunGame() {
     UnloadMusicStream(gameMusic); // Unload music stream buffers from RAM
     CloseAudioDevice(); // Close audio device (music streaming is automatically stopped)
     CloseWindow();
+    Py_Finalize(); // close python
+    return 0;
 }
 
-static void RunTrainingServer() {
+static bool RunTrainingServer() {
     Env env(5555);
-    if (!env.Init()) return;
+    if (!env.Init()) return 1;
     while (true) { env.Update(); }
     env.Close();
+    return 0;
 }
 
-static void RunVisualTrainingServer() {
+static bool RunVisualTrainingServer() {
     Env env(5555);
-    if (!env.Init()) return;
+    if (!env.Init()) return 1;
 
     const int screenWidth = 1280;
     const int screenHeight = 720;
@@ -149,4 +188,5 @@ static void RunVisualTrainingServer() {
 
     CloseWindow();
     env.Close();
+    return 0;
 }

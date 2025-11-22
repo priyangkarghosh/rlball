@@ -1,114 +1,164 @@
-#include <random>
-#include <algorithm>
 #include "core/agent/agent.hpp"
+#include <iostream>
 
-struct Agent::RNGState {
-	std::mt19937 engine;
-	std::uniform_int_distribution<int> actionDist; // over discrete action indices
-
-	RNGState()
-		: engine(std::random_device{}()), actionDist(0, 17) {}
-};
-
-static inline float DiscreteToFloat(int v) {
-	// maps {-1, 0, 1} to floats
-	return static_cast<float>(v);
+Agent::Agent(Car& car)
+: car(car),
+  pModule(nullptr),
+  pInferenceFunc(nullptr),
+  initialized(false)
+{
+    initialized = InitInference();
+    if (!initialized) std::cerr << "WARNING: Agent failed to initialize" << std::endl;
 }
 
-Agent::Agent(Car& controlledCar)
-	: car(controlledCar),
-	  actionRepeatSteps(10),
-	  stepsUntilResample(0),
-	  currentAction{0.0f, 0.0f, false},
-	  currentActionIndex(4),
-	  rng(new RNGState()) {}
-
-int Agent::NumActions() const {
-	return 18; // 3 (drive) * 3 (steer) * 2 (boost)
+Agent::~Agent() {
+    Py_XDECREF(pInferenceFunc);
+    Py_XDECREF(pModule);
 }
 
-void Agent::SetActionByIndex(int actionIndex) {
-	actionIndex = std::clamp(actionIndex, 0, NumActions() - 1);
-	currentActionIndex = actionIndex;
-	currentAction = DecodeActionIndex(actionIndex);
-	ApplyAction(currentAction);
+bool Agent::InitInference() {
+    // python should've already been init in main
+    if (!Py_IsInitialized()) {
+        std::cerr << "ERROR: Python not initialized! Must call Py_Initialize() in main." << std::endl;
+        return false;
+    }
+    
+    // get the loaded module
+    PyObject* pSysModules = PyImport_GetModuleDict();
+    PyObject* pModuleName = PyUnicode_FromString("eval");
+    pModule = PyDict_GetItem(pSysModules, pModuleName);
+    Py_DECREF(pModuleName);
+    if (pModule == nullptr) {
+        std::cerr << "ERROR: inference module not loaded, make sure it was imported in main." << std::endl;
+        return false;
+    }
+    
+    // increment ref count
+    Py_INCREF(pModule);
+    
+    // get the run_inference function
+    pInferenceFunc = PyObject_GetAttrString(pModule, "run_inference");
+    if (pInferenceFunc == nullptr || !PyCallable_Check(pInferenceFunc)) {
+        if (PyErr_Occurred()) { PyErr_Print(); }
+        std::cerr << "ERROR: Cannot find run_inference function" << std::endl;
+        Py_XDECREF(pInferenceFunc);
+        pInferenceFunc = nullptr;
+        return false;
+    }
+    
+    std::cout << "Agent initialized successfully!" << std::endl;
+    return true;
 }
 
-void Agent::SetActionRepeat(int steps) {
-	actionRepeatSteps = steps > 0 ? steps : 1;
+AgentAction Agent::GetAction(std::vector<float> obs) {
+    AgentAction action = {0, 0, 0}; // default
+    
+    if (!initialized) {
+        std::cerr << "ERROR: Agent not initialized!" << std::endl;
+        return action;
+    }
+
+	// convert observation vector to python list
+    PyObject* pObservation = PyList_New(obs.size());
+    for (size_t i = 0; i < obs.size(); i++) PyList_SetItem(pObservation, i, PyFloat_FromDouble(obs[i]));
+
+	// call the inference function
+    PyObject* pArgs = PyTuple_New(1);
+    PyTuple_SetItem(pArgs, 0, pObservation);
+    PyObject* pValue = PyObject_CallObject(pInferenceFunc, pArgs);
+    Py_DECREF(pArgs);
+    
+    if (pValue == nullptr) {
+        PyErr_Print();
+        std::cerr << "ERROR: inference failed!" << std::endl;
+        return action;
+    }
+    
+    // parse tuple
+    if (PyTuple_Check(pValue) && PyTuple_Size(pValue) == 3) {
+        action.driveInput = (int)PyLong_AsLong(PyTuple_GetItem(pValue, 0));
+        action.steerInput = (int)PyLong_AsLong(PyTuple_GetItem(pValue, 1));
+        action.boostActive = (int)PyLong_AsLong(PyTuple_GetItem(pValue, 2));
+    } else {
+        std::cerr << "ERROR: Expected tuple of (drive, steer, boost)" << std::endl;
+    }
+    
+    Py_DECREF(pValue);
+    return action;
 }
 
-void Agent::SetRandomSeed(uint32_t seed) {
-	rng->engine.seed(seed);
+std::vector<float> Agent::GetObservationVector(Car& player, Ball& ball) {
+    AgentObservation obs{};
+
+    // self
+    obs.SELF_side = 0; // hard code to right side
+
+    b2Vec2 SELF_pos = car.Position();
+    obs.SELF_posX = SELF_pos.x;
+    obs.SELF_posY = SELF_pos.y;
+
+    b2Vec2 SELF_vel = car.Velocity(); 
+    obs.SELF_velX = SELF_vel.x;
+    obs.SELF_velY = SELF_vel.y;
+
+    obs.SELF_ang = car.Angle();
+    obs.SELF_angVel = car.AngularVelocity();
+    obs.SELF_boostRatio = car.CurrentBoostRatio();
+
+    obs.SELF_driveInput = car.GetDriveInput();
+    obs.SELF_steerInput = car.GetSteerInput();
+    obs.SELF_isBoosting = car.IsBoosting();
+
+    // opponent
+    b2Vec2 OPP_pos = player.Position() - SELF_pos;
+    b2Vec2 OPP_vel = player.Velocity();
+    obs.OPP_posX = OPP_pos.x;
+    obs.OPP_posY = OPP_pos.y;
+    obs.OPP_velX = OPP_vel.x;
+    obs.OPP_velY = OPP_vel.y;
+
+    obs.OPP_ang = player.Angle();
+    obs.OPP_angVel = player.AngularVelocity();
+
+    // ball
+    b2Vec2 BALL_pos = ball.Position() - SELF_pos;
+    b2Vec2 BALL_vel = ball.Velocity();
+    obs.BALL_posX = BALL_pos.x;
+    obs.BALL_posY = BALL_pos.y;
+    obs.BALL_velX = BALL_vel.x;
+    obs.BALL_velY = BALL_vel.y;
+
+    return {
+        (float)obs.SELF_side,
+        obs.SELF_posX,
+        obs.SELF_posY,
+        obs.SELF_velX,
+        obs.SELF_velY,
+        obs.SELF_ang,
+        obs.SELF_angVel,
+        obs.SELF_boostRatio,
+        obs.SELF_driveInput,
+        obs.SELF_steerInput,
+        (float)obs.SELF_isBoosting,
+        obs.OPP_posX,
+        obs.OPP_posY,
+        obs.OPP_velX,
+        obs.OPP_velY,
+        obs.OPP_ang,
+        obs.OPP_angVel,
+        obs.BALL_posX,
+        obs.BALL_posY,
+        obs.BALL_velX,
+        obs.BALL_velY
+    };
 }
 
-void Agent::OnEpisodeBegin() {
-	stepsUntilResample = 0;
-	currentAction = {0.0f, 0.0f, false};
-	currentActionIndex = 4; // neutral/no boost
+void Agent::Update(Car& player, Ball& ball) {
+    // get action
+    auto action = GetAction(GetObservationVector(player, ball));
+
+	// apply action
+	car.SetDriving(action.driveInput);
+	car.SetSteering(action.steerInput);
+	car.SetBoost(action.boostActive);
 }
-
-void Agent::OnEpisodeEnd() {}
-
-void Agent::Reset() {
-	stepsUntilResample = 0;
-	currentAction = {0.0f, 0.0f, false};
-	currentActionIndex = 4;
-}
-
-void Agent::Update(float /*deltaTime*/) {
-	if (stepsUntilResample <= 0) {
-		currentActionIndex = SampleRandomActionIndex();
-		currentAction = DecodeActionIndex(currentActionIndex);
-		stepsUntilResample = actionRepeatSteps;
-	}
-
-	ApplyAction(currentAction);
-	stepsUntilResample--;
-}
-
-Agent::Action Agent::CurrentAction() const { return currentAction; }
-int Agent::CurrentActionIndex() const { return currentActionIndex; }
-
-Agent::Action Agent::DecodeActionIndex(int actionIndex) const {
-	// Layout: driveIdx ∈ {0,1,2} -> {-1,0,1}
-	//         steerIdx ∈ {0,1,2} -> {-1,0,1}
-	//         boostIdx ∈ {0,1}   -> {false,true}
-	// index = driveIdx*6 + steerIdx*2 + boostIdx
-	int driveIdx = actionIndex / 6; // 0..2
-	int rem = actionIndex % 6;
-	int steerIdx = rem / 2; // 0..2
-	int boostIdx = rem % 2; // 0..1
-
-	int driveDisc = driveIdx - 1; // maps 0,1,2 -> -1,0,1
-	int steerDisc = steerIdx - 1; // maps 0,1,2 -> -1,0,1
-
-	Action a;
-	a.drive = DiscreteToFloat(driveDisc);
-	a.steer = DiscreteToFloat(steerDisc);
-	a.boost = (boostIdx == 1);
-	return a;
-}
-
-int Agent::EncodeAction(const Action& a) const {
-	int driveDisc = (a.drive < 0.0f ? -1 : (a.drive > 0.0f ? 1 : 0));
-	int steerDisc = (a.steer < 0.0f ? -1 : (a.steer > 0.0f ? 1 : 0));
-	int boostIdx = a.boost ? 1 : 0;
-
-	int driveIdx = driveDisc + 1; // -1,0,1 -> 0,1,2
-	int steerIdx = steerDisc + 1; // -1,0,1 -> 0,1,2
-	return driveIdx * 6 + steerIdx * 2 + boostIdx;
-}
-
-void Agent::ApplyAction(const Action& action) {
-	car.SetDriving(action.drive);
-	car.SetSteering(action.steer);
-	car.SetBoost(action.boost);
-}
-
-int Agent::SampleRandomActionIndex() {
-	return rng->actionDist(rng->engine);
-}
-
-Agent::~Agent() = default;
-
