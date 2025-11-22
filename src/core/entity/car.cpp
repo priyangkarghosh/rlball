@@ -168,6 +168,8 @@ void Car::Draw(const RenderStyle& style, int teamId) {
                 screenVertices[i].y + style.shadowOffset.y
             };
         }
+
+
         
         DrawTriangleFan(shadowVertices, vertices.size(), style.shadowColour);
         DrawTriangleFan(screenVertices, vertices.size(), bodyColour);
@@ -204,4 +206,11 @@ void Car::Draw(const RenderStyle& style, int teamId) {
             DrawRectanglePro(highlightRect, tireOrigin, tireAngleDeg, tireHighlight);
         }
     }
+
+    // Draw player and AI labels
+    if (teamId == 0)
+        DrawText("P1", carPosPixels.x, carPosPixels.y - world.MetersToPixels(1.0f), 20, WHITE);
+    else 
+        DrawText("AI", carPosPixels.x, carPosPixels.y - world.MetersToPixels(1.0f), 20, WHITE);
+   
 }

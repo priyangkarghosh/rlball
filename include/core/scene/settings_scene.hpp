@@ -11,12 +11,18 @@ public:
     ~SettingsScene();           
 
     void Load() override; 
+    void Unload() override;
     void Update(float deltaTime) override;
     void Draw() override;
 
     static bool* getDiffStateArray();
 
     static float getVolumeRatio();
+
+    static Font getGameFont();
+    static float getGameFontSize();
+
+    const char* Name() const { return "SettingsScene"; }
 
 private:
     Texture2D backgroundTexture;
@@ -29,6 +35,9 @@ private:
 
     SlideBar* volumeBar;
     static float volumeRatio;
+
+    static Font gameFont;
+
     static bool isLoaded; // keep track if its the first time settings loaded
 
     // Music titleMusic;

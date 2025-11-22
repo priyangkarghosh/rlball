@@ -1,94 +1,114 @@
 #include "core/scene/menu_scene.hpp"
+#include <iostream>
 
 MenuScene::MenuScene() {}
-MenuScene::~MenuScene() {
-    // Free the memory
-    UnloadTexture(backgroundTexture);
-    UnloadTexture(LogoTexture);
-    if (PlayButton)
-        delete PlayButton;
-    if (SettingsButton)
-        delete SettingsButton;
-    if (QuitButton)
-        delete QuitButton;
-}
 
 void MenuScene::Load() {
+    std::cout << "[DEBUG] MenuScene::Load() started" << std::endl;
+    
     // Load background and logo
     backgroundTexture = LoadTexture("include/assets/soccer_pitch.png");
-    LogoTexture = LoadTexture("include/assets/RL_BALL_LOGO.png");
+    logoTexture = LoadTexture("include/assets/RL_BALL_LOGO.png");
 
-    //Load temporary buttons to get measurements
-    Texture2D play_button_temp = LoadTexture("include/assets/Play_button.png");
-    Texture2D settings_button_temp = LoadTexture("include/assets/Setting_button.png");
-    Texture2D exit_button_temp = LoadTexture("include/assets/Exit_button.png");
+    // OPTION 1: If Button constructor loads its own texture internally
+    // Just create buttons with estimated positions and center them manually later
+    playButton = std::make_unique<Button>("include/assets/Play_button.png", 
+                           Vector2{640.0f - 118.0f, 360.0f - 50.0f}, 1);  // Approx center
+    settingsButton = std::make_unique<Button> ("include/assets/Setting_button.png", 
+                               Vector2{640.0f - 115.0f, 360.0f + 50.0f}, 1);
+    quitButton = std::make_unique<Button>("include/assets/Exit_button.png", 
+                           Vector2{640.0f - 116.5f, 360.0f + 150.0f}, 1);
 
-    //Get button widths
-    int play_button_width = play_button_temp.width;
-    int Settings_button_width = settings_button_temp.width;
-    int Exit_button_width = exit_button_temp.width;
+    std::cout << "[DEBUG] MenuScene::Load() completed" << std::endl;
+}
 
-    // Create buttons and position them in the center of the screen
-    PlayButton =  new Button("include/assets/Play_button.png", {(GetScreenWidth()- play_button_width)/2.0f, GetScreenHeight()/2.0f-50 }, 1);
-    SettingsButton = new Button("include/assets/Setting_button.png", {(GetScreenWidth()- Settings_button_width)/2.0f, GetScreenHeight()/2.0f + 50}, 1);
-    QuitButton =  new Button("include/assets/Exit_button.png", {((GetScreenWidth()- Exit_button_width)/2.0f), (GetScreenHeight()/2.0f+150)}, 1);
-
-    // Unload temporary buttons
-    UnloadTexture(play_button_temp);
-    UnloadTexture(settings_button_temp);
-    UnloadTexture(exit_button_temp);
+void MenuScene::Unload() {
+    std::cout << "[DEBUG] MenuScene::Unload() started" << std::endl;
+    
+    // Unload textures FIRST
+    if (backgroundTexture.id != 0) {
+        UnloadTexture(backgroundTexture);
+        backgroundTexture.id = 0;
+    }
+    if (logoTexture.id != 0) {
+        UnloadTexture(logoTexture);
+        logoTexture.id = 0;
+    }
+    
+    //Reset smart pointers
+    if (playButton) {
+        playButton.reset();
+    }
+    if (settingsButton) {
+        settingsButton.reset();
+    }
+    if (quitButton) {
+        quitButton.reset();
+    }
+    
+    std::cout << "[DEBUG] MenuScene::Unload() completed" << std::endl;
 }
 
 void MenuScene::Update(float deltaTime) {
 
-    Vector2 mousePoint = GetMousePosition();
+    Vector2 mousePosition = GetMousePosition();
 
-    // Center the title position
-    titlePosition.x = (GetScreenWidth()- LogoTexture.width *0.7)/ 2.0f;
-    titlePosition.y = (GetScreenHeight()/2.0f - 350.0f);
 
     //Check if left mouse button is pressed
-    bool mouse = IsMouseButtonPressed(MOUSE_LEFT_BUTTON);
+    bool mouseClick = IsMouseButtonPressed(MOUSE_LEFT_BUTTON);
 
-    
+    //Set cursor to default setting 
     SetMouseCursor(MOUSE_CURSOR_DEFAULT);
-    //if button is pressed then load the correct screen
-    if (PlayButton->Hovered(mousePoint) || SettingsButton->Hovered(mousePoint) || QuitButton->Hovered(mousePoint)) {
+
+    //If button is hovering over the screen then change the cursor
+    if (playButton->Hovered(mousePosition) || settingsButton->Hovered(mousePosition) || quitButton->Hovered(mousePosition)) {
         SetMouseCursor(MOUSE_CURSOR_POINTING_HAND);
     }
-
-    if (PlayButton->isPressed(mousePoint, mouse)) {
+    //if button is pressed then load the correct screen
+    if (playButton->isPressed(mousePosition, mouseClick)) {
+        std::cout << "[TRACE] Play pressed - queueing LoadScene(GameScene)" << std::endl;
         LoadScene(new GameScene());
+        return;
     }
 
-    if (SettingsButton->isPressed(mousePoint, mouse)) {
+    if (settingsButton->isPressed(mousePosition, mouseClick)) {
+        std::cout << "[TRACE] Settings pressed - queueing LoadScene(SettingsScene)" << std::endl;
         LoadScene(new SettingsScene());
+        return;
     }
 
-    if (QuitButton->isPressed(mousePoint, mouse)) {
+    if (quitButton->isPressed(mousePosition, mouseClick)) {
         CloseWindow();
     }    
 }
 
 void MenuScene::Draw() {
+    // Validate textures before drawing
+    if (backgroundTexture.id == 0 || logoTexture.id == 0) {
+        std::cout << "[ERROR] MenuScene::Draw() - Invalid textures!" << std::endl;
+        return;
+    }
 
-   // Draw background and logo 
-
-   //Using pro here to allow image to stretch to fit the screen
-   DrawTexturePro(
+    // Draw background and logo 
+    DrawTexturePro(
         backgroundTexture,
-        { 0,0, (float)backgroundTexture.width, (float)backgroundTexture.height }, { 0, 0,(float) GetScreenWidth(), (float)GetScreenHeight() },
+        { 0,0, (float)backgroundTexture.width, (float)backgroundTexture.height }, 
+        { 0, 0,(float) GetScreenWidth(), (float)GetScreenHeight() },
         {0,0},0.0f,
         WHITE
    );
 
+   // Center the title position
+   titlePosition.x = (GetScreenWidth()- logoTexture.width *0.7)/ 2.0f;
+   titlePosition.y = (GetScreenHeight()/2.0f - 350.0f);
+
    //Using ex because stretching is not needed
-   DrawTextureEx(LogoTexture, titlePosition, 0.0f, 0.7f, WHITE);
+   DrawTextureEx(logoTexture, titlePosition, 0.0f, 0.7f, WHITE);
 
 
     // Draw buttons
-    PlayButton->Draw();
-    SettingsButton->Draw();
-    QuitButton->Draw();
+    playButton->Draw(GetMousePosition());
+    settingsButton->Draw(GetMousePosition());
+    quitButton->Draw(GetMousePosition());
 }
 

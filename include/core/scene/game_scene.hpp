@@ -8,53 +8,53 @@
 #include "core/entity/ball.hpp"
 #include "core/agent/agent.hpp"
 #include "core/vfx/render_style.hpp"
+#include "core/scene/result_scene.hpp"
 #include <memory>
 #include <python/Python.h>
 
 class GameScene : public Scene {
 private:
-    // physics world
-    std::unique_ptr<World> world;
     RenderStyle renderStyle;
-
-    // game objects
     CarProperties carProps;
     std::unique_ptr<Car> playerCar;
     std::unique_ptr<Car> agentCar;
-
-    // agent controller
-    std::unique_ptr<Agent> agent;
-
-    // ball
     std::unique_ptr<Ball> ball;
 
-    // arena
+    std::unique_ptr<Agent> agent;
+
     ArenaProperties arenaProps;
     std::unique_ptr<Arena> arena;
+
+    std::unique_ptr<Button> pauseButton;
+    std::unique_ptr<Button> backButton;
+
+    // move this to the bottom
+    std::unique_ptr<World> world;
 
     b2Vec2 arenaPosPixels;
     b2Vec2 arenaSizePixels;
     float goalWidthPixels;
     float goalDepthPixels;
 
-    // game stats
-    int leftScore =  0;
+    int leftScore  = 0;
     int rightScore = 0;
-    int timer = 10;
+    int timer = 120;
     float timeAccumulator = 0;
+    bool pause = false;
 
     void DrawUI();
-    
+    void ResetPositions();
 public:
     GameScene() {};
     ~GameScene() {};
-   
-    void Load();
+
+    bool headlessMode = false;
+
+    void Load() override;
     void Update(float deltaTime);
     void FixedUpdate(float fixedDeltaTime);
     void Draw();
 
-    Agent& GetAgent() const { return *agent; }
     int GetTimer() const { return timer; }
-    void ResetPositions();
+    World* GetWorld()   const { return world.get(); }
 };

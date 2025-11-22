@@ -24,6 +24,10 @@
   #include <ws2tcpip.h>
   #pragma comment(lib, "ws2_32.lib")
   #define CLOSESOCKET closesocket
+  extern "C" {
+        __declspec(dllexport) unsigned long NvOptimusEnablement = 0x00000001;
+        __declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1;
+    }
 #else
   #include <sys/socket.h>
   #include <netinet/in.h>
@@ -130,16 +134,17 @@ static bool RunGame() {
 
     Music gameMusic = LoadMusicStream("include/assets/sound/game_soundtrack.mp3");
     PlayMusicStream(gameMusic);
-    
+
     // initialize timing variables
     float elapsedFixedTime = 0.0f;
     Scene::LoadScene(new MenuScene());
+    Scene::ProcessSceneChange();
 
     while (!WindowShouldClose()) {
         const float deltaTime = GetFrameTime();
 
         Scene::currentScene->Update(deltaTime);
-
+        
         elapsedFixedTime += deltaTime;
         while (elapsedFixedTime >= FIXED_DELTA_TIME) {
             elapsedFixedTime -= FIXED_DELTA_TIME;
@@ -153,10 +158,13 @@ static bool RunGame() {
         // Update music buffer with new stream data
         SetMusicVolume(gameMusic, SettingsScene::getVolumeRatio());
         UpdateMusicStream(gameMusic);
+
+        Scene::ProcessSceneChange();
     }
 
     Scene::currentScene->Unload();
     delete Scene::currentScene;
+    UnloadFont(SettingsScene::getGameFont());
     UnloadMusicStream(gameMusic); // Unload music stream buffers from RAM
     CloseAudioDevice(); // Close audio device (music streaming is automatically stopped)
     CloseWindow();

@@ -2,12 +2,12 @@
 #include <iostream>
 
 void GameScene::Load() {
-    // Create the physics world
-    // 4 substeps for stability, 50 pixels = 1 meter
+    // create phys world
     world = std::make_unique<World>();
-    renderStyle = RenderStyle();
 
-    // Get the Box2D world ID
+    renderStyle = RenderStyle();
+    std::cout << "[DEBUG] Render style ok" << std::endl;
+
     b2WorldId worldId = world->GetWorldId();
     arenaPosPixels = {640.0f, 360.0f};
     arenaSizePixels = {760.0f, 560.0f};
@@ -20,37 +20,80 @@ void GameScene::Load() {
         .size = world->PixelsToMeters(b2Vec2{760.0f, 560.0f}),
         .cornerRadius = world->PixelsToMeters(120.0f),
         .bevelSegments = 8,
-        .goalWidth = world->PixelsToMeters(160.0f),
-        .goalDepth = world->PixelsToMeters(100.0f),
+        .goalWidth = world->PixelsToMeters(b2Vec2{160.0f, 0.0f}).x,
+        .goalDepth = world->PixelsToMeters(b2Vec2{100.0f, 0.0f}).x,
         .wallThickness = 0.2f
     };
     arena = std::make_unique<Arena>(*world, arenaProps);
-    
-    // setup cars
+
+    // setup entities
     carProps = CarProperties{};
 
-    b2Vec2 playerStartPos = world->PixelsToMeters(b2Vec2{400.0f, 300.0f});
-    playerCar = std::make_unique<Car>(*world, carProps, playerStartPos, 0);
+    b2Vec2 leftStart  = world->PixelsToMeters(b2Vec2{400.0f, 300.0f});
+    b2Vec2 rightStart = world->PixelsToMeters(b2Vec2{800.0f, 300.0f});
+    b2Vec2 ballStart = world->PixelsToMeters(b2Vec2{640.0f, 360.0f});
 
-    b2Vec2 agentCarStartPos = world->PixelsToMeters(b2Vec2{600.0f, 300.0f});
-    agentCar = std::make_unique<Car>(*world, carProps, agentCarStartPos, 0);
-    
-    // create the RL agent to control the agent car
+    playerCar = std::make_unique<Car>(*world, carProps, leftStart, 0);
+    agentCar = std::make_unique<Car>(*world, carProps, rightStart, 0);
+    ball = std::make_unique<Ball>(*world, ballStart, world->PixelsToMeters(25.0f));
+
+    // create agent
     agent = std::make_unique<Agent>(*agentCar);
-    
-    // create the ball
-    b2Vec2 ballStartPosition = world->PixelsToMeters(b2Vec2{640.0f, 360.0f});
-    ball = std::make_unique<Ball>(*world, ballStartPosition, world->PixelsToMeters(25.0f));
+
+    Texture2D pauseButtonTemp = LoadTexture("include/assets/pause_button.png");
+    float gameButtonWidth = pauseButtonTemp.width * .15f;
+    float gameButtonHeight = pauseButtonTemp.height * .15f;
+
+    Vector2 pauseButtonPosition= { GetScreenWidth() - gameButtonWidth - 20.0f, GetScreenHeight() - gameButtonHeight - 20.0f};
+
+    pauseButton = std::make_unique<Button>("include/assets/pause_button.png", pauseButtonPosition, 0.15f);
+
+    Vector2 backButtonPosition= {20.0f, GetScreenHeight() - gameButtonHeight - 20.0f};
+    backButton = std::make_unique<Button>("include/assets/back_button_gamescene.png", backButtonPosition, 0.19f);
+    UnloadTexture(pauseButtonTemp);
+
+    std::cout << "[DEBUG] GameScene::Load() completed" << std::endl;
 }
 
 void GameScene::ResetPositions() {
-    // Reset Ball
-    b2Body_SetTransform(ball->GetBodyId(), world->PixelsToMeters((b2Vec2){640.0f, 360.0f}), b2MakeRot(0));
+    if (!ball) {
+        std::cerr << "[WARN] ResetPositions() called before world or entities were initialized!\n";
+        return;
+    }
+
+    // reset ball
+    b2Body_SetTransform(ball->GetBodyId(),
+                        world->PixelsToMeters(b2Vec2{640.0f, 360.0f}),
+                        b2MakeRot(0));
     b2Body_SetLinearVelocity(ball->GetBodyId(), {0, 0});
     b2Body_SetAngularVelocity(ball->GetBodyId(), 0);
 }
 
 void GameScene::Update(float deltaTime) {
+
+    //Set mouse cursor to constantly be default
+    SetMouseCursor(MOUSE_CURSOR_DEFAULT);
+
+    //get mouse postion and click
+    Vector2 mousePosition = GetMousePosition();
+    bool mouseClick = IsMouseButtonPressed(MOUSE_LEFT_BUTTON);
+    
+     if (backButton->Hovered(mousePosition) || pauseButton->Hovered(mousePosition)) {
+        SetMouseCursor(MOUSE_CURSOR_POINTING_HAND);
+    }
+
+    //Toggle pause
+    if ((IsKeyPressed(KEY_P) && pause) || (pauseButton->isPressed(mousePosition, mouseClick) && !pause)) {
+        pause = !pause;
+    }
+    //Pause functionality
+    if (pause)
+        return;
+    //Back button functionality
+    if (backButton->isPressed(mousePosition, mouseClick)) {
+         LoadScene(new MenuScene());
+    }
+
     // Handle input for the player car
     float driveInput = 0;
     float steerInput = 0;
@@ -63,6 +106,7 @@ void GameScene::Update(float deltaTime) {
     if (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT)) steerInput = -1.0f;
     if (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT)) steerInput = 1.0f;
     
+    
     // Set car inputs
     playerCar->SetDriving(driveInput);
     playerCar->SetSteering(steerInput);
@@ -73,6 +117,10 @@ void GameScene::Update(float deltaTime) {
 }
 
 void GameScene::FixedUpdate(float fixedDeltaTime) {
+    //pause functionality
+    if (pause) 
+        return;
+
     // update car physics
     playerCar->Update(fixedDeltaTime);
     agentCar->Update(fixedDeltaTime);
@@ -108,6 +156,7 @@ void GameScene::FixedUpdate(float fixedDeltaTime) {
         timer--;  // Decrement timer
         timeAccumulator = 0;  // Reset accumulator
     }
+
 }
 
 void GameScene::Draw() {
@@ -120,34 +169,41 @@ void GameScene::Draw() {
     playerCar->Draw(renderStyle, 0);
     agentCar->Draw(renderStyle, 1);
     ball->Draw(renderStyle);
-
+    
     // Draw UI
-    DrawText("Controls:", 10, 10, 20, WHITE);
-    DrawText("W/S or Up/Down - Drive", 10, 35, 18, WHITE);
-    DrawText("A/D or Left/Right - Steer", 10, 55, 18, WHITE);
-    DrawText("Space - Boost", 10, 75, 18, WHITE);
+    DrawTextEx(SettingsScene::getGameFont(), "Controls:", (Vector2){10.0f, 10.0f}, SettingsScene::getGameFontSize() * 20, 4, WHITE);
+    DrawTextEx(SettingsScene::getGameFont(), "W/S or Up/Down - Drive", (Vector2){10.0f, 35.0f}, SettingsScene::getGameFontSize() * 20, 4, WHITE);
+    DrawTextEx(SettingsScene::getGameFont(), "A/D or Left/Right - Steer", (Vector2){10.0f, 55.0f}, SettingsScene::getGameFontSize() * 20, 4, WHITE);
+    DrawTextEx(SettingsScene::getGameFont(), "Space - Boost", (Vector2){10.0f, 75.0f}, SettingsScene::getGameFontSize() * 20, 4, WHITE);
     
     // Draw boost meter
     float boostPercentage = playerCar->CurrentBoostPercentage();
-    DrawText("Boost:", 10, 170, 20, WHITE);
+    DrawTextEx(SettingsScene::getGameFont(), "Boost:", (Vector2){10.0f, 170.0f}, SettingsScene::getGameFontSize() * 20, 4, WHITE);
     DrawRectangle(70, 170, boostPercentage * 2, 20, ORANGE);
     DrawRectangleLines(70, 170, 200, 20, WHITE);
     
     // Draw speed
     float speed = playerCar->Speed();
-    DrawText(TextFormat("Speed: %.1f m/s", speed), 10, 200, 18, WHITE);
+    DrawTextEx(SettingsScene::getGameFont(), TextFormat("Speed: %.1f m/s", speed), (Vector2){10.0f, 200.0f}, SettingsScene::getGameFontSize() * 20, 4, WHITE);
 
     this->DrawUI();
 
-    if (timer <= 0) {
-        // Calculate x position to center text based on text width
-        if (leftScore > rightScore) {
-            DrawText("Red Wins", 1280/2 - 100, 180, 50, ORANGE);
-        } else if (rightScore > leftScore) {
-            DrawText("Blue Wins", 1280/2 - 100, 180, 50, ORANGE);
-        } else {
-            DrawText("It's a Draw!", 1280/2 - 120, 180, 50, ORANGE);
+    //Switch to result screen when game ends
+    if (timer <= -1) {
+            Scene::LoadScene(new ResultScene(leftScore, rightScore));
         }
+    //Draw back and pause buttons
+    if (!pause) {
+         pauseButton->Draw(GetMousePosition()); 
+         backButton->Draw(GetMousePosition()); } 
+    else { 
+        pauseButton->Draw(); 
+        backButton->Draw(); } 
+
+    //Pause overlay
+    if (pause) {
+        DrawRectangle(0,0, GetScreenWidth(), GetScreenHeight(), Fade(BLACK, 0.5f));
+        DrawTextEx(SettingsScene::getGameFont(), "Press p to resume", (Vector2){(float)(GetScreenWidth()/2 - 110), (float)(GetScreenHeight()/2 - 15)}, SettingsScene::getGameFontSize() * 30, 4, WHITE);
     }
 }
 
@@ -169,4 +225,11 @@ void GameScene::DrawUI() {
 
     // draw timer in the center
     DrawText(timeText, centerX - MeasureText(timeText, timerFontSize) / 2, 20, timerFontSize, RAYWHITE);
+    DrawTextEx(SettingsScene::getGameFont(), timeText, (Vector2){(float)(centerX - MeasureText(timeText, timerFontSize) / 2) + 5, 20.0f}, SettingsScene::getGameFontSize() * timerFontSize, 4, RAYWHITE);
+
+    if (!pause) {
+        pauseButton->Draw(GetMousePosition());
+    } else {
+        pauseButton->Draw();
+    }
 }

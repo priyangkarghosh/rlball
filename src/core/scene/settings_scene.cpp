@@ -12,35 +12,48 @@ bool SettingsScene::diffStateArray[3]; // medium difficulty by default
 float SettingsScene::volumeRatio;
 bool SettingsScene::isLoaded;
 
+// font settings
+Font SettingsScene::gameFont;
+
 SettingsScene::SettingsScene() {}
 
 SettingsScene::~SettingsScene() {
-    // free memory
-    UnloadTexture(backgroundTexture);
-    UnloadTexture(boardTexture);
-    // UnloadMusicStream(titleMusic); // Unload music stream buffers from RAM
-    if (returnMainButton)
+    // Destructor should only clean up pointers, Unload() handles textures
+    if (returnMainButton) {
         delete returnMainButton;
-    if (emptyBoxButtonArray[0])
+        returnMainButton = nullptr;
+    }
+    if (emptyBoxButtonArray[0]) {
         delete emptyBoxButtonArray[0];
-    if (emptyBoxButtonArray[1])
+        emptyBoxButtonArray[0] = nullptr;
+    }
+    if (emptyBoxButtonArray[1]) {
         delete emptyBoxButtonArray[1];
-    if (emptyBoxButtonArray[2])
+        emptyBoxButtonArray[1] = nullptr;
+    }
+    if (emptyBoxButtonArray[2]) {
         delete emptyBoxButtonArray[2];
-    if (checkedBoxButton)
+        emptyBoxButtonArray[2] = nullptr;
+    }
+    if (checkedBoxButton) {
         delete checkedBoxButton;
-    if (volumeBar) // slider bar frame and button are deleted in volumeBar destructor
+        checkedBoxButton = nullptr;
+    }
+    if (volumeBar) {
         delete volumeBar;
+        volumeBar = nullptr;
+    }
 }
 
 void SettingsScene::Load() {
+    std::cout << "[DEBUG] SettingsScene::Load() started" << std::endl;
+
+    // load font if not previously loaded
+    SettingsScene::getGameFont();
+
     // load background and board
     backgroundTexture = LoadTexture("include/assets/soccer_pitch.png");
     boardTexture = LoadTexture("include/assets/wooden_board.png");
-
-    // play background music
-    // titleMusic = LoadMusicStream("include/assets/sound/title_soundtrack.mp3");
-    // PlayMusicStream(titleMusic);
 
     // load buttons
     returnMainButton = new Button("include/assets/back_button.png", {25, 25}, 0.075);
@@ -56,13 +69,53 @@ void SettingsScene::Load() {
 
     // load slider assets
     volumeBar = new SlideBar({screenWidth/2 + 100 + 15, 380}, {settingBoxWidth - 100 - 30, 30}, SettingsScene::getVolumeRatio());
+    
+    std::cout << "[DEBUG] SettingsScene::Load() completed" << std::endl;
+}
+
+void SettingsScene::Unload() {
+    std::cout << "[DEBUG] SettingsScene::Unload() started" << std::endl;
+    
+    // Unload textures FIRST
+    if (backgroundTexture.id != 0) {
+        UnloadTexture(backgroundTexture);
+        backgroundTexture.id = 0;
+    }
+    if (boardTexture.id != 0) {
+        UnloadTexture(boardTexture);
+        boardTexture.id = 0;
+    }
+    
+    // Delete UI elements (they will unload their own textures in their destructors)
+    if (returnMainButton) {
+        delete returnMainButton;
+        returnMainButton = nullptr;
+    }
+    if (emptyBoxButtonArray[0]) {
+        delete emptyBoxButtonArray[0];
+        emptyBoxButtonArray[0] = nullptr;
+    }
+    if (emptyBoxButtonArray[1]) {
+        delete emptyBoxButtonArray[1];
+        emptyBoxButtonArray[1] = nullptr;
+    }
+    if (emptyBoxButtonArray[2]) {
+        delete emptyBoxButtonArray[2];
+        emptyBoxButtonArray[2] = nullptr;
+    }
+    if (checkedBoxButton) {
+        delete checkedBoxButton;
+        checkedBoxButton = nullptr;
+    }
+    if (volumeBar) {
+        delete volumeBar;
+        volumeBar = nullptr;
+    }
+    
+    std::cout << "[DEBUG] SettingsScene::Unload() completed" << std::endl;
 }
 
 void SettingsScene::Update(float deltaTime) {
-    // Update music buffer with new stream data
-    // SetMusicVolume(titleMusic, 0.7f);
-    // UpdateMusicStream(titleMusic);
-
     Vector2 mousePosition = GetMousePosition();
     bool mousePressed = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
     bool mouseReleased = IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
@@ -75,8 +128,11 @@ void SettingsScene::Update(float deltaTime) {
         SetMouseCursor(MOUSE_CURSOR_POINTING_HAND);
     }
 
-    if(returnMainButton->isPressed(mousePosition, mousePressed))
+    if(returnMainButton->isPressed(mousePosition, mousePressed)) {
+        std::cout << "[TRACE] Back button pressed – queueing LoadScene(MenuScene)" << std::endl;
         LoadScene(new MenuScene());
+        return;
+    }
         
     for(int i=0; i < sizeof(emptyBoxButtonArray) / sizeof(emptyBoxButtonArray[0]); i++)
         if(emptyBoxButtonArray[i]->isPressed(mousePosition, mousePressed)) {
@@ -88,8 +144,7 @@ void SettingsScene::Update(float deltaTime) {
     // check if slider is pressed / still being dragged
     if(volumeBar->isPressed(mousePosition, mousePressed) || volumeBar->isReleased(mouseReleased)) {
         volumeBar->updateSlider(mousePosition);
-    } // and button not released
-        
+    }
 
     // update volume ratio
     SettingsScene::volumeRatio = volumeBar->getSliderRatio();
@@ -117,17 +172,17 @@ void SettingsScene::Draw() {
     createDifficultyBlock();
     createVolumeBlock();
     
-    returnMainButton->Draw();
+    returnMainButton->Draw(GetMousePosition());
 }
 
 void SettingsScene::createDifficultyBlock() {
-    DrawText("Difficulty", 180, 180, 70, YELLOW);
+    DrawTextEx(SettingsScene::gameFont, "Difficulty", (Vector2){225.0f, 180.0f}, SettingsScene::getGameFontSize() * 70, 4, YELLOW);
 
     float heightDiff = 100;
 
-    DrawText("Easy", 180, 270, 50, YELLOW);
-    DrawText("Medium", 180, 270 + heightDiff, 50, YELLOW);
-    DrawText("Hard", 180, 270 + heightDiff*2, 50, YELLOW);
+    DrawTextEx(SettingsScene::gameFont, "Easy", (Vector2){200.0f, 270.0f}, SettingsScene::getGameFontSize() * 50, 0, YELLOW);
+    DrawTextEx(SettingsScene::gameFont, "Medium", (Vector2){200.0f, (float)(270 + heightDiff)}, SettingsScene::getGameFontSize() * 50, 4, YELLOW);
+    DrawTextEx(SettingsScene::gameFont, "Hard", (Vector2){200.0f, (float)(270 + heightDiff*2)}, SettingsScene::getGameFontSize() * 50, 4, YELLOW);
 
     for(int i=0; i < sizeof(emptyBoxButtonArray) / sizeof(emptyBoxButtonArray[0]); i++)
         if (diffStateArray[i]) // found checked box
@@ -135,11 +190,13 @@ void SettingsScene::createDifficultyBlock() {
         else emptyBoxButtonArray[i]->Draw();
 }
 
-
 void SettingsScene::createVolumeBlock() {
-    DrawText("Volume", screenWidth/2 + 175, 180, 70, YELLOW);
+    DrawTextEx(SettingsScene::gameFont, "Volume", (Vector2){(float)(screenWidth/2 + 210), 180.0f}, SettingsScene::getGameFontSize() * 70, 4, YELLOW);
 
     volumeBar->Draw();
+    
+    float textDigit = SettingsScene::volumeRatio/100 + (SettingsScene::volumeRatio>=10 ? 1 : 0) + 2; // calculate number of characters in text
+    DrawTextEx(SettingsScene::getGameFont(), (std::to_string(static_cast<int>(SettingsScene::volumeRatio * 100)) + "%").c_str(), (Vector2){(float)(screenWidth/2 + 280 - textDigit/2 * 20), 300.0f}, SettingsScene::getGameFontSize() * 50, 4, WHITE);
 }
 
 bool* SettingsScene::getDiffStateArray() {
@@ -156,7 +213,21 @@ float SettingsScene::getVolumeRatio() {
     // check if setting scene (& thus music slider) is uninitialized
     if (!SettingsScene::isLoaded) {
         SettingsScene::volumeRatio = 1.0f;
+        SettingsScene::gameFont = LoadFontEx("include/assets/gameFont.ttf", 1000, 0, 0);
         SettingsScene::isLoaded = true;
     }
     return SettingsScene::volumeRatio;
+}
+
+Font SettingsScene::getGameFont() {
+    // check if setting scene (& thus music slider) is uninitialized
+    if (!SettingsScene::isLoaded)
+        SettingsScene::getVolumeRatio(); // get the same variables initialized
+    return SettingsScene::gameFont;
+}
+
+// font size is 1 by default
+float SettingsScene::getGameFontSize() {
+    // use divide instead of multiply to scale down resolution (instead of up scaling)
+    return (float)(SettingsScene::getGameFont().baseSize / 800);
 }
