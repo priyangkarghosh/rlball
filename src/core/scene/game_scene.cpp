@@ -43,45 +43,25 @@ void GameScene::Load() {
     b2Vec2 ballStartPosition = world->PixelsToMeters(b2Vec2{640.0f, 360.0f});
     ball = std::make_unique<Ball>(*world, ballStartPosition, world->PixelsToMeters(25.0f));
 
-    // Initialize the Python interpreter using PyConfig
-    PyStatus status;
-    PyConfig config;
-
-    PyConfig_InitPythonConfig(&config);
-
-    // Set the Python home directory
-    status = PyConfig_SetString(&config, &config.home, L"python");
-    std::cout << config.home << std::endl;
-    if (PyStatus_Exception(status)) {
-        std::cerr << "Failed to set Python home: " << status.err_msg << std::endl;
-        PyConfig_Clear(&config);
-        return;
-    }
-
-    // Initialize Python with this config
-    status = Py_InitializeFromConfig(&config);
-    PyConfig_Clear(&config);
-
-    if (PyStatus_Exception(status)) {
-        std::cerr << "Failed to initialize Python: " << status.err_msg << std::endl;
-        Py_ExitStatusException(status);
-        return;
-    }
-
+    Py_Initialize();
     if (!Py_IsInitialized()) {
         std::cerr << "Failed to initialize Python!" << std::endl;
         return;
     }
 
-    // Run the command directly
-    const char* code = "import torch\n"
-                    "print(torch.__version__)";
+    // Check if torch is available first
+    const char* code = 
+        "try:\n"
+        "    import torch\n"
+        "    print('PyTorch version:', torch.__version__)\n"
+        "except ImportError as e:\n"
+        "    print('Error: PyTorch not found -', str(e))\n";
+
     int result = PyRun_SimpleString(code);
     if (result != 0) {
         std::cerr << "Error running Python code!" << std::endl;
     }
 
-    // Finalize the interpreter
     Py_Finalize();
 }
 
