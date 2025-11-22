@@ -71,8 +71,8 @@ if exist lib\box2d\libbox2d.dll (
 REM --- Copy Python embeddable package ---
 echo Copying Python runtime...
 if exist lib\python (
-    xcopy /Y /E /I lib\python build\python >nul
-    echo   Copied: Python embeddable package
+    xcopy /Y lib\python\* build\ >nul
+    echo   Copied: Python embeddable package to build root
 ) else (
     echo WARNING: lib\python directory not found!
 )
