@@ -51,10 +51,11 @@ public:
     bool headlessMode = false;
 
     void Load() override;
+    void Unload() override {};
     void Update(float deltaTime);
     void FixedUpdate(float fixedDeltaTime);
     void Draw();
 
     int GetTimer() const { return timer; }
-    World* GetWorld()   const { return world.get(); }
+    World* GetWorld() const { return world.get(); }
 };

@@ -70,7 +70,6 @@ void GameScene::ResetPositions() {
 }
 
 void GameScene::Update(float deltaTime) {
-
     //Set mouse cursor to constantly be default
     SetMouseCursor(MOUSE_CURSOR_DEFAULT);
 
@@ -87,11 +86,10 @@ void GameScene::Update(float deltaTime) {
         pause = !pause;
     }
     //Pause functionality
-    if (pause)
-        return;
+    if (pause) return;
     //Back button functionality
     if (backButton->isPressed(mousePosition, mouseClick)) {
-         LoadScene(new MenuScene());
+        LoadScene(new MenuScene());
     }
 
     // Handle input for the player car
@@ -106,7 +104,6 @@ void GameScene::Update(float deltaTime) {
     if (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT)) steerInput = -1.0f;
     if (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT)) steerInput = 1.0f;
     
-    
     // Set car inputs
     playerCar->SetDriving(driveInput);
     playerCar->SetSteering(steerInput);
@@ -118,8 +115,7 @@ void GameScene::Update(float deltaTime) {
 
 void GameScene::FixedUpdate(float fixedDeltaTime) {
     //pause functionality
-    if (pause) 
-        return;
+    if (pause) return;
 
     // update car physics
     playerCar->Update(fixedDeltaTime);
@@ -156,7 +152,6 @@ void GameScene::FixedUpdate(float fixedDeltaTime) {
         timer--;  // Decrement timer
         timeAccumulator = 0;  // Reset accumulator
     }
-
 }
 
 void GameScene::Draw() {
@@ -190,8 +185,9 @@ void GameScene::Draw() {
 
     //Switch to result screen when game ends
     if (timer <= -1) {
-            Scene::LoadScene(new ResultScene(leftScore, rightScore));
-        }
+        Scene::LoadScene(new ResultScene(leftScore, rightScore));
+    }
+    
     //Draw back and pause buttons
     if (!pause) {
          pauseButton->Draw(GetMousePosition()); 
