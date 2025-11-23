@@ -49,7 +49,7 @@ public:
     ~GameScene() {};
 
     void Load() override;
-    void Unload() override {};
+    void Unload() override;
     void Update(float deltaTime);
     void FixedUpdate(float fixedDeltaTime);
     void Draw();

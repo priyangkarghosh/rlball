@@ -55,6 +55,17 @@ void GameScene::Load() {
     std::cout << "[DEBUG] GameScene::Load() completed" << std::endl;
 }
 
+void GameScene::Unload() {
+    agent.reset();
+    ball.reset();
+    playerCar.reset();
+    agentCar.reset();
+    arena.reset();
+    world.reset();
+    pauseButton.reset();
+    backButton.reset();
+}
+
 void GameScene::ResetPositions() {
     if (!ball) {
         std::cerr << "[WARN] ResetPositions() called before world or entities were initialized!\n";
@@ -152,6 +163,12 @@ void GameScene::FixedUpdate(float fixedDeltaTime) {
         timer--;  // Decrement timer
         timeAccumulator = 0;  // Reset accumulator
     }
+
+       //Switch to result screen when game ends
+    if (timer <= 0) {
+        Scene::LoadScene(new ResultScene(leftScore, rightScore));
+    }
+    
 }
 
 void GameScene::Draw() {
@@ -183,11 +200,6 @@ void GameScene::Draw() {
 
     this->DrawUI();
 
-    //Switch to result screen when game ends
-    if (timer <= -1) {
-        Scene::LoadScene(new ResultScene(leftScore, rightScore));
-    }
-    
     //Draw back and pause buttons
     if (!pause) {
          pauseButton->Draw(GetMousePosition()); 

@@ -7,8 +7,8 @@
 class ResultScene : public Scene {
     public:
         ResultScene(int leftScore, int rightScore);
-        ~ResultScene();
-
+        //~ResultScene();
+        void Unload() override;
         void Load() override;
         void Update (float deltaTime) override;
         void Draw() override;

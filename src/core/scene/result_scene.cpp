@@ -7,7 +7,7 @@ ResultScene::ResultScene(int leftScore, int rightScore)
     : leftScore(leftScore), rightScore(rightScore) {}
 
 //Destructor to unload textures and reset button pointers
-ResultScene::~ResultScene() {
+void ResultScene::Unload() {
     UnloadTexture(backgroundTexture);
     UnloadTexture(winTexture);
     if(retryButton) {
