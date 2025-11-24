@@ -84,6 +84,15 @@ if exist lib\box2d\libbox2d.dll (
     echo WARNING: lib\box2d\libbox2d.dll not found!
 )
 
+REM --- Copy assets folder ---
+echo Copying assets...
+if exist include\assets (
+    xcopy /Y /E /I include\assets build\include\assets >nul
+    echo   Copied: assets folder
+) else (
+    echo WARNING: Assets folder not found at: include\assets
+)
+
 REM --- Copy Python embeddable package ---
 echo Copying Python runtime...
 if exist lib\python (
