@@ -61,9 +61,9 @@ constexpr int TARGET_FIXED_FRAMERATE = 30;
 constexpr float FIXED_DELTA_TIME = 1.0f / static_cast<float>(TARGET_FIXED_FRAMERATE);
 
 // ----------------------------------------
-static bool RunGame();
-static bool RunVisualTrainingServer();
-static bool RunTrainingServer();
+static int RunGame();
+static int RunVisualTrainingServer();
+static int RunTrainingServer();
 
 // ----------------------------------------
 int main(int argc, char** argv) {
@@ -88,7 +88,21 @@ int main(int argc, char** argv) {
     return RunGame();
 }
 
-static bool RunGame() {
+static int RunGame() {
+    // initialize window
+    InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, WINDOW_TITLE);
+    InitAudioDevice();
+    SetTargetFPS(TARGET_FRAMERATE);
+
+    // draw simple loading frame
+    BeginDrawing();
+    ClearBackground(BLACK);
+    const char* loadingText = "Loading...";
+    int textWidth = MeasureText(loadingText, 40);
+    DrawText(loadingText, SCREEN_WIDTH / 2 - textWidth / 2, SCREEN_HEIGHT / 2 - 20, 40, WHITE);
+    EndDrawing();
+
+    // init python
     Py_Initialize();
     if (!Py_IsInitialized()) {
         std::cerr << "Failed to initialize Python!" << std::endl;
@@ -128,10 +142,6 @@ static bool RunGame() {
     Py_DECREF(pInferenceFunc);
     Py_DECREF(pEvalModule);
 
-    InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, WINDOW_TITLE);
-    InitAudioDevice();
-    SetTargetFPS(TARGET_FRAMERATE);
-
     Music gameMusic = LoadMusicStream("include/assets/sound/game_soundtrack.mp3");
     PlayMusicStream(gameMusic);
 
@@ -164,15 +174,16 @@ static bool RunGame() {
 
     Scene::currentScene->Unload();
     delete Scene::currentScene;
+
+    Py_Finalize(); // close python
     UnloadFont(SettingsScene::getGameFont());
     UnloadMusicStream(gameMusic); // Unload music stream buffers from RAM
     CloseAudioDevice(); // Close audio device (music streaming is automatically stopped)
     CloseWindow();
-    Py_Finalize(); // close python
     return 0;
 }
 
-static bool RunTrainingServer() {
+static int RunTrainingServer() {
     Env env(5555);
     if (!env.Init()) return 1;
     while (true) { env.Update(); }
@@ -180,7 +191,7 @@ static bool RunTrainingServer() {
     return 0;
 }
 
-static bool RunVisualTrainingServer() {
+static int RunVisualTrainingServer() {
     Env env(5555);
     if (!env.Init()) return 1;
 
